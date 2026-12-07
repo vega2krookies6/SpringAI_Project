@@ -13,6 +13,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * S9 String의 한계 · S10 entity() 단건 매핑 · S11 List 매핑 · S12 JSON 실무 함정
+ */
 @Service
 @Slf4j
 public class MovieService {
@@ -28,7 +32,7 @@ public class MovieService {
     }
 
     /**
-     * entity() — 한 줄 타입 매핑.
+     * S10 — entity() 한 줄 타입 매핑.
      * record를 넘기면 스키마 지시문 삽입 + JSON 파싱까지 자동입니다.
      */
     public Movie findMovie(String title) {
@@ -40,7 +44,7 @@ public class MovieService {
     }
 
     /**
-     * 컬렉션 매핑 — 제네릭은 Type Erasure 때문에
+     * S11 — 컬렉션 매핑. 제네릭은 Type Erasure 때문에
      * ParameterizedTypeReference로 타입 정보를 보존해 전달합니다.
      * (RestClient에서 이미 쓰던 패턴 그대로)
      */
@@ -65,7 +69,7 @@ public class MovieService {
     private static final int MIN_YEAR = 1895;
 
     /**
-     * findMoviesByDirector()의 실무형 버전.
+     * S11 확장(슬라이드 외) — findMoviesByDirector()의 실무형 버전.
      *  1) 입력 검증 : count가 1~MAX_COUNT 범위인지 확인
      *  2) 예외 처리 : 호출·파싱 실패 시 재시도 후, 그래도 실패하면 의미 있는 예외로 변환
      *  3) 결과 검증 : 형식은 맞아도 내용이 비정상인 항목(빈 제목, 잘못된 연도)을 제외
@@ -141,7 +145,7 @@ public class MovieService {
     }
 
     /**
-     * 함정 — 문자열로 JSON을 직접 요청하는 방식.
+     * S12 함정 — 문자열로 JSON을 직접 요청하는 방식.
      * 모델이 ```json ... ``` 코드펜스로 감싸 반환하는 경우가 있어
      * 그대로 Jackson 파싱을 시도하면 깨집니다. → 응답 원문을 눈으로 확인하세요.
      * compact(한 줄 압축)
@@ -159,7 +163,7 @@ public class MovieService {
     }
 
     /**
-     * 대응① — 프롬프트에 마크다운 금지를 명시하는 방식.
+     * S12 대응① — 프롬프트에 마크다운 금지를 명시하는 방식.
      * (대응②는 애초에 entity()를 사용하는 것 — findMovie 메서드)
      * pretty-print(사람이 읽기 좋은 여러 줄 형식)
      */
@@ -179,7 +183,7 @@ public class MovieService {
     }
 
     /**
-     * 강의 노트용 — entity()가 프롬프트 뒤에 자동으로 붙이는
+     * S9 강의 노트용 — entity()가 프롬프트 뒤에 자동으로 붙이는
      * 포맷 지시문(JSON 스키마)을 문자열로 반환합니다.
      * "마법이 아니라 자동화"임을 보여줄 때 사용하세요.
      */
@@ -188,7 +192,8 @@ public class MovieService {
     }
 
     /**
-     * 대응②와 비교 — LLM + entity() — 스키마를 "부탁"하는 방식.
+     * 슬라이드 외(docs/S04_추가_Jev_타입결정.pdf) — S12 대응②와 비교.
+     * LLM + entity() — 스키마를 "부탁"하는 방식.
      * 대부분 잘 되지만 enum에 없는 값이 오면 파싱 예외가 날 수 있습니다.
      */
     public ReviewAnalysis analyzeReviewWithLlm(String review) {

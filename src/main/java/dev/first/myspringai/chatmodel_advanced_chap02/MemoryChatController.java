@@ -7,6 +7,8 @@ import reactor.core.publisher.Flux;
 
 /**
  * Section 2. ChatModel 심화 — 대화 기억 Web 계층
+ * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * S16 동기 대화 · S18 스트리밍 버전 · S19 TTFT · S20 실습 미션
  *
  * Controller는 HTTP만 담당하고, 대화 로직은 MemoryChatService에 위임합니다.
  *
@@ -24,7 +26,8 @@ public class MemoryChatController {
     }
 
     /**
-     * 동기 대화. 같은 conversationId로 보내면 이전 대화를 기억합니다.
+     * S16 — 동기 대화. 같은 conversationId로 보내면 이전 대화를 기억합니다.
+     * S20 실습 미션① — 두 개의 conversationId로 대화가 분리되는지 확인
      * 테스트: POST http://localhost:8080/api/chat/kenneth
      *        Content-Type: text/plain
      *        Body: 제 이름은 Kenneth입니다
@@ -38,7 +41,8 @@ public class MemoryChatController {
     }
 
     /**
-     * 스트리밍 대화 — SSE. 기억을 유지하면서 첫 토큰부터 흘려보냅니다.
+     * S18 — 스트리밍 대화(SSE). 기억을 유지하면서 첫 토큰부터 흘려보냅니다.
+     * S19 — 체감 속도는 총 시간이 아니라 첫 토큰까지의 시간(TTFT)이 좌우합니다.
      * 브라우저에서 직접 열거나 curl -N 으로 확인하세요.
      * 테스트: GET http://localhost:8080/api/chat/kenneth/stream?message=제 이름이 뭐라고 했죠?
      * curl : curl -N -G "http://localhost:8080/api/chat/kenneth/stream" --data-urlencode "message=제 이름이 뭐라고 했죠?"

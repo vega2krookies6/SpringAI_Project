@@ -8,6 +8,8 @@ import reactor.core.publisher.Flux;
 
 /**
  * Section 2. ChatModel 심화 — 대화 기억 서비스 계층
+ * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * S16 동기 대화 · S18 스트리밍 버전
  *
  * ChatConfig가 만든 "memoryChatClient"(대화 기억 Advisor가 붙은 Bean)를 주입 받습니다.
  * 같은 conversationId로 보내면 대화가 이어지고, 다른 id면 새 대화가 됩니다.
@@ -25,7 +27,7 @@ public class MemoryChatService {
     }
 
     /**
-     * 동기 대화 — conversationId로 사용자별 대화를 분리합니다.
+     * S16 동기 대화 — conversationId로 사용자별 대화를 분리합니다.
      * advisors 파라미터로 CONVERSATION_ID를 넘기면 해당 대화의 이력이 자동 주입됩니다.
      */
     public String chat(String conversationId, String message) {
@@ -37,7 +39,7 @@ public class MemoryChatService {
     }
 
     /**
-     * 스트리밍 대화 — 대화 기억 + 스트리밍이 함께 동작합니다.
+     * S18 스트리밍 대화 — 대화 기억 + 스트리밍이 함께 동작합니다.
      * Advisor는 stream()에서도 동일하게 적용됩니다 (확장점 패턴의 힘).
      */
     public Flux<String> chatStream(String conversationId, String message) {

@@ -9,6 +9,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
+/**
+ * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * S9~S12 구조화 응답 — entity() 매핑과 JSON 실무 함정 (호출 로직은 MovieService)
+ */
 @RestController
 @RequestMapping("/api/movies")
 public class MovieController {
@@ -19,7 +23,7 @@ public class MovieController {
     }
 
     /**
-     * entity() 단건 매핑
+     * S10 — entity() 단건 매핑
      * 테스트: GET http://localhost:8080/api/movies/one?title=기생충
      */
     @GetMapping("/one")
@@ -28,7 +32,7 @@ public class MovieController {
     }
 
     /**
-     * List 매핑
+     * S11 — List 매핑
      * 테스트: GET http://localhost:8080/api/movies/by-director?director=봉준호&count=3
      */
     @GetMapping("/by-director")
@@ -38,7 +42,7 @@ public class MovieController {
     }
 
     /**
-     * List 매핑 — 실무형 (개수 검증 · 결과 검증 · 파싱 예외 처리)
+     * S11 확장(슬라이드 외) — List 매핑 실무형 (개수 검증 · 결과 검증 · 파싱 예외 처리)
      * 테스트: GET http://localhost:8080/api/movies/by-director/advanced?director=봉준호&count=3
      * 오류  : GET http://localhost:8080/api/movies/by-director/advanced?director=봉준호&count=0  → 400
      */
@@ -57,7 +61,7 @@ public class MovieController {
     }
 
     /**
-     * 마크다운 코드펜스로 감싸져 올 수 있음. 여러 번 호출해 관찰하세요.
+     * S12 함정 — 마크다운 코드펜스로 감싸져 올 수 있음. 여러 번 호출해 관찰하세요.
      * 테스트: GET http://localhost:8080/api/movies/raw-json-trap?title=기생충
      */
     @GetMapping("/raw-json-trap")
@@ -66,7 +70,7 @@ public class MovieController {
     }
 
     /**
-     * "without markdown tags" 명시 버전
+     * S12 대응① — "without markdown tags" 명시 버전
      * 테스트: GET http://localhost:8080/api/movies/raw-json-fixed?title=기생충
      */
     @GetMapping("/raw-json-fixed")
@@ -75,7 +79,7 @@ public class MovieController {
     }
 
     /**
-     * entity()가 자동 주입하는 포맷 지시문(JSON 스키마) 확인
+     * S9 — entity()가 자동 주입하는 포맷 지시문(JSON 스키마) 확인
      * 테스트: GET http://localhost:8080/api/movies/format
      */
     @GetMapping("/format")
@@ -84,7 +88,7 @@ public class MovieController {
     }
 
     /**
-     * 같은 리뷰를 LLM entity()로 분석
+     * 슬라이드 외(docs/S04_추가_Jev_타입결정.pdf) — 같은 리뷰를 LLM entity()로 분석
      * 테스트: POST http://localhost:8080/api/movies/review/llm
      *        Content-Type: text/plain
      *        Body: 연출과 배우들의 연기가 훌륭했지만 결말이 조금 아쉬웠다.

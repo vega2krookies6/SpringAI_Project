@@ -9,6 +9,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * 대화 기억(Chat Memory) 설정
+ * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * S13 LLM은 Stateless · S14 Advisor · S15 ChatConfig · S17 윈도우 크기 · S20 요청 흐름
  *
  * LLM API는 Stateless라서 매 요청이 완전히 독립적입니다. 직전 질문조차 기억하지 못합니다.
  * ChatGPT가 대화를 기억하는 것처럼 보이는 것도, 앱이 이전 대화를 매번 다시 보내기 때문입니다.
@@ -31,12 +33,12 @@ public class ChatConfig {
     private static final int MAX_MESSAGES = 10;
 
     /**
-     * 대화 이력 저장소.
+     * S15 — 대화 이력 저장소.
      * MessageWindowChatMemory는 최근 N개 메시지만 유지하는 슬라이딩 윈도우 방식입니다.
      * 기본 저장소는 In-Memory라 애플리케이션 재시작 시 대화가 소실됩니다.
      * (운영에서는 JDBC 등 영속 저장소를 고려 )
      *
-     * 윈도우 크기의 트레이드오프
+     * S17 — 윈도우 크기의 트레이드오프
      *  - 크게(20개 이상) : 긴 대화도 자연스럽지만, 매 요청 토큰 비용·지연이 늘고 컨텍스트 한도를 넘을 수 있음
      *  - 작게(5~10개)    : 비용이 적고 빠르지만, 오래된 문맥은 잊음
      *  → 10 전후로 시작해 서비스 특성에 맞게 조정합니다.
@@ -51,7 +53,7 @@ public class ChatConfig {
     }
 
     /**
-     * 대화 기억이 붙은 ChatClient.
+     * S14·S15 — 대화 기억이 붙은 ChatClient.
      * defaultAdvisors로 MessageChatMemoryAdvisor를 등록하면,
      * 이 ChatClient로 나가는 모든 요청에 대화 이력이 자동으로 주입됩니다.
      *
