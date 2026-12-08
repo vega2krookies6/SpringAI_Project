@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 슬라이드: docs/ppt/S03_Prompt_Engineering.pptx
+ * 슬라이드: S03_Prompt_Engineering
  * S5 프롬프트가 품질을 결정 · S6 역할 구조
  * — PromptRunner 없이 ChatClient만으로 Before/After 비교 (입문용)
  *

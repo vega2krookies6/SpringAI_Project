@@ -10,7 +10,10 @@ spring:
         # 프롬프트 차이만 관찰하기 위해 무작위성을 낮춘다
         temperature: 0.3
         #temperature: 0.7
-        max-tokens: 500
+        #max-tokens: 500
+      embedding:
+        options:
+          model: text-embedding-3-small
 
 logging:
   level:

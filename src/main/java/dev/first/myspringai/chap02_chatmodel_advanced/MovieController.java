@@ -10,7 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 /**
- * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * 슬라이드: S02_ChatModel_심화
  * S9~S12 구조화 응답 — entity() 매핑과 JSON 실무 함정 (호출 로직은 MovieService)
  */
 @RestController

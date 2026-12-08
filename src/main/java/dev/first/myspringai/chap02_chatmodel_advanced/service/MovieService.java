@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * 슬라이드: S02_ChatModel_심화
  * S9 String의 한계 · S10 entity() 단건 매핑 · S11 List 매핑 · S12 JSON 실무 함정
  */
 @Service

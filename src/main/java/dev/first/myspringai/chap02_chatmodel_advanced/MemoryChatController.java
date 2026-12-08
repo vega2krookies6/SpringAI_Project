@@ -7,7 +7,7 @@ import reactor.core.publisher.Flux;
 
 /**
  * Section 2. ChatModel 심화 — 대화 기억 Web 계층
- * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * 슬라이드: S02_ChatModel_심화
  * S16 동기 대화 · S18 스트리밍 버전 · S19 TTFT · S20 실습 미션
  *
  * Controller는 HTTP만 담당하고, 대화 로직은 MemoryChatService에 위임합니다.

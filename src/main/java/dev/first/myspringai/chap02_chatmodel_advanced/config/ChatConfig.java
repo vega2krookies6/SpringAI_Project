@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * 대화 기억(Chat Memory) 설정
- * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * 슬라이드: S02_ChatModel_심화
  * S13 LLM은 Stateless · S14 Advisor · S15 ChatConfig · S17 윈도우 크기 · S20 요청 흐름
  *
  * LLM API는 Stateless라서 매 요청이 완전히 독립적입니다. 직전 질문조차 기억하지 못합니다.

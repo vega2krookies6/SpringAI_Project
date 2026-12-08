@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * 슬라이드: S02_ChatModel_심화
  * S5·S6 ChatModel 직접 호출을 REST API로 노출 (실제 호출은 OpenAIService)
  */
 @RestController

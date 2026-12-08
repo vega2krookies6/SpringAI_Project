@@ -1,0 +1,42 @@
+# 실습 소스 가이드
+
+강의 장(chapter)별 소스 패키지와 실행 순서를 정리한 문서입니다.
+패키지는 `src/main/java/dev/first/myspringai` 아래에 장 번호 순서로 있습니다.
+
+## 1. 장별 문서
+
+| 순서 | 패키지 | 강의 슬라이드 | 주제 | 문서 |
+|---|---|---|---|---|
+| 1 | `chap01_chatclient` | S01 Spring AI 시작 | ChatClient 첫 호출 · 스트리밍 | [chap01_chatclient.md](chap01_chatclient.md) |
+| 2 | `chap02_chatmodel` | S02 ChatModel 심화 (S5·S6) | ChatModel 직접 호출 | [chap02_chatmodel.md](chap02_chatmodel.md) |
+| 3 | `chap02_chatmodel_advanced` | S02 ChatModel 심화 (S9~S20) | 구조화 응답 · 대화 기억 · 스트리밍 | [chap02_chatmodel_advanced.md](chap02_chatmodel_advanced.md) |
+| 4 | `chap03_prompts` | S03 Prompt Engineering | 프롬프트 품질 · Template · Few-shot · CoT · 인젝션 방어 | [chap03_prompts.md](chap03_prompts.md) |
+| 5 | `chap04_rag_basic` | S04 RAG 개념과 Vector Store 기초 | 임베딩 유사도 · 청킹 · 미니 RAG (콘솔 데모) | [chap04_rag_basic.md](chap04_rag_basic.md) |
+
+각 문서에서 슬라이드 번호(예: S10)는 해당 장 슬라이드의 페이지 번호입니다.
+소스 코드 주석에도 같은 번호가 적혀 있어 슬라이드와 코드를 맞춰 볼 수 있습니다.
+
+## 2. 실행 전 준비
+
+1. **Java 17 이상**, Spring Boot 4.0.x, Spring AI 2.0.3
+2. **OpenAI API Key를 환경 변수로 등록** — 코드나 `application.yml`에 직접 쓰지 않습니다.
+   ```powershell
+   # Windows (PowerShell) — 현재 창에만 적용
+   $env:OPENAI_API_KEY="sk-..."
+   ```
+   IntelliJ는 Run Configuration > Environment variables에 등록합니다. 등록 후 IDE를 재시작해야 반영됩니다.
+3. **빌드 후 실행**
+   ```powershell
+   .\mvnw.cmd clean compile
+   .\mvnw.cmd spring-boot:run
+   ```
+4. 앱이 뜨면 각 장 문서의 테스트 URL을 브라우저나 curl로 호출합니다. (기본 포트 8080)
+
+## 3. 공통 주의 사항
+
+- **API 호출에는 비용이 듭니다.** 특히 여러 번 호출하는 실습(예: chap03 `/api/s03/lab/prompt-versions`)은 문서의 안내를 먼저 확인하세요.
+- **콘솔 실습은 실행 인자를 줄 때만 동작합니다.** 인자 없이 앱을 띄우면 REST API만 열립니다.
+  - `chap01_chatclient`의 `AiRunner` → `--airunner`
+  - `chap04_rag_basic`의 데모 → `--demo=similarity` / `chunking` / `minirag`
+- **실행이 끝나도 앱은 계속 떠 있습니다.** 다시 실행하기 전에 `Ctrl+C`로 종료하세요. 그렇지 않으면 `Port 8080 was already in use` 오류가 납니다.
+- **클래스 이름을 바꾼 뒤에는 `clean`을 하세요.** 옛 `.class` 파일이 남아 Bean이 중복 등록될 수 있습니다.

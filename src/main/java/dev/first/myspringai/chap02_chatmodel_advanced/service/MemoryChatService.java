@@ -8,7 +8,7 @@ import reactor.core.publisher.Flux;
 
 /**
  * Section 2. ChatModel 심화 — 대화 기억 서비스 계층
- * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * 슬라이드: S02_ChatModel_심화
  * S16 동기 대화 · S18 스트리밍 버전
  *
  * ChatConfig가 만든 "memoryChatClient"(대화 기억 Advisor가 붙은 Bean)를 주입 받습니다.

@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * 슬라이드: docs/ppt/S02_ChatModel_심화.pptx
+ * 슬라이드: S02_ChatModel_심화
  * S5·S6 ChatModel vs ChatClient — ChatModel을 직접 사용하는 방식
  * Prompt를 직접 만들어 call(Prompt)로 호출하고, ChatResponse에서 텍스트를 직접 꺼낸다.
  */
