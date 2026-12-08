@@ -19,11 +19,11 @@ import java.util.List;
  *      (1회 비교는 운이다 — temperature 0.3 고정, application.yml 참조)
  */
 @Service
-public class PromptVersionLabService {
+public class PromptLabService {
 
     private final PromptRunner runner;
 
-    public PromptVersionLabService(PromptRunner runner) {
+    public PromptLabService(PromptRunner runner) {
         this.runner = runner;
     }
 

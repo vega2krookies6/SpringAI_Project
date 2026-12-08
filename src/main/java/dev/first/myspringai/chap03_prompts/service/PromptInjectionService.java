@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * Advisor 체인으로 만드는 프로덕션 가드레일은 Section 14에서 이어진다.
  */
 @Service
-public class PromptInjectionDemoService {
+public class PromptInjectionService {
 
     /** 방어 없는 봇의 시스템 프롬프트 (슬라이드 S14) */
     private static final String UNDEFENDED_SYSTEM =
@@ -59,7 +59,7 @@ public class PromptInjectionDemoService {
     @Value("classpath:/prompts/system-hardened-refund-bot.st")
     private Resource hardenedResource;
 
-    public PromptInjectionDemoService(PromptRunner runner) {
+    public PromptInjectionService(PromptRunner runner) {
         this.runner = runner;
     }
 

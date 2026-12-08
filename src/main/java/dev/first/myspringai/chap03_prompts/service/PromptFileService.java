@@ -17,7 +17,7 @@ import java.util.Map;
  *  ③ 기획자·도메인 전문가와의 협업 지점 확보
  */
 @Service
-public class ChatService {
+public class PromptFileService {
 
     /**
      * ── 슬라이드 코드 그대로 ──────────────────────────────────
@@ -29,7 +29,7 @@ public class ChatService {
 
     private final ChatClient chatClient;
 
-    public ChatService(ChatClient.Builder builder) {
+    public PromptFileService(ChatClient.Builder builder) {
         this.chatClient = builder.build();
     }
 

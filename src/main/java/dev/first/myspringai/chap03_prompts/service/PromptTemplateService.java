@@ -14,11 +14,11 @@ import java.util.Map;
  * {변수} 문법은 기본 StTemplateRenderer 기준.
  */
 @Service
-public class TravelService {
+public class PromptTemplateService {
 
     private final ChatClient chatClient;
 
-    public TravelService(ChatClient.Builder builder) {
+    public PromptTemplateService(ChatClient.Builder builder) {
         this.chatClient = builder.build();
     }
 

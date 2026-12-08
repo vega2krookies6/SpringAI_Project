@@ -16,7 +16,7 @@ import java.util.Map;
  *          보여준 뒤, Few-shot으로 한 단어 출력에 수렴시킨다.
  */
 @Service
-public class SentimentClassifyService {
+public class FewShotService {
 
     private final PromptRunner runner;
 
@@ -28,7 +28,7 @@ public class SentimentClassifyService {
     @Value("classpath:/prompts/few-shot-sentiment.st")
     private Resource fewShotResource;
 
-    public SentimentClassifyService(PromptRunner runner) {
+    public FewShotService(PromptRunner runner) {
         this.runner = runner;
     }
 

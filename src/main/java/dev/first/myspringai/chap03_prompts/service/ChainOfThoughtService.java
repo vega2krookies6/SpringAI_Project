@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
  *      최신 추론 특화 모델은 내부적으로 유사 과정을 수행하므로 모델에 따라 효과 차이가 있다.
  */
 @Service
-public class ReasoningService {
+public class ChainOfThoughtService {
 
     /** 슬라이드 노트의 "나이·조건 계산 같은 간단한 다단계 문제" — 조건 3개가 얽힌 판단 */
     public static final String SAMPLE_PROBLEM = """
@@ -28,7 +28,7 @@ public class ReasoningService {
 
     private final PromptRunner runner;
 
-    public ReasoningService(PromptRunner runner) {
+    public ChainOfThoughtService(PromptRunner runner) {
         this.runner = runner;
     }
 
