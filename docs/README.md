@@ -12,6 +12,7 @@
 | 3 | `chap02_chatmodel_advanced` | S02 ChatModel 심화 (S9~S20) | 구조화 응답 · 대화 기억 · 스트리밍 | [chap02_chatmodel_advanced.md](chap02_chatmodel_advanced.md) |
 | 4 | `chap03_prompts` | S03 Prompt Engineering | 프롬프트 품질 · Template · Few-shot · CoT · 인젝션 방어 | [chap03_prompts.md](chap03_prompts.md) |
 | 5 | `chap04_rag_basic` | S04 RAG 개념과 Vector Store 기초 | 임베딩 유사도 · 청킹 · 미니 RAG (콘솔 데모) | [chap04_rag_basic.md](chap04_rag_basic.md) |
+| 6 | `chap05_rag_pipeline` | S05 RAG 파이프라인 구축 | pgvector 적재 · 검색 검증 · QuestionAnswerAdvisor | [chap05_rag_pipeline.md](chap05_rag_pipeline.md) |
 
 각 문서에서 슬라이드 번호(예: S10)는 해당 장 슬라이드의 페이지 번호입니다.
 소스 코드 주석에도 같은 번호가 적혀 있어 슬라이드와 코드를 맞춰 볼 수 있습니다.
@@ -25,12 +26,14 @@
    $env:OPENAI_API_KEY="sk-..."
    ```
    IntelliJ는 Run Configuration > Environment variables에 등록합니다. 등록 후 IDE를 재시작해야 반영됩니다.
-3. **빌드 후 실행**
+3. **Docker Desktop 실행 (chap05부터)** — 앱을 실행하면 루트의 `docker-compose.yml`로 pgvector 컨테이너가 자동으로 뜹니다.
+   Docker가 꺼져 있으면 앱이 시작되지 않습니다. DB 없이 chap01~04만 실행하려면 `git checkout chap04-done`
+4. **빌드 후 실행**
    ```powershell
    .\mvnw.cmd clean compile
    .\mvnw.cmd spring-boot:run
    ```
-4. 앱이 뜨면 각 장 문서의 테스트 URL을 브라우저나 curl로 호출합니다. (기본 포트 8080)
+5. 앱이 뜨면 각 장 문서의 테스트 URL을 브라우저나 curl로 호출합니다. (기본 포트 8080)
 
 ## 3. 공통 주의 사항
 

@@ -1,6 +1,12 @@
 spring:
   application:
     name: MySpringAIProject
+  # chap05~ : pgvector 접속 정보 (docker-compose.yml 의 계정과 동일, 로컬 실습 전용)
+  # pgvector/pgvector 이미지는 Docker Compose 연동이 PostgreSQL로 자동 인식하지 못하므로 직접 지정한다
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ragdb
+    username: rag
+    password: ragpass
   ai:
     openai:
       api-key: ${OPENAI_API_KEY}
@@ -14,6 +20,17 @@ spring:
       embedding:
         options:
           model: text-embedding-3-small
+    vectorstore:
+      pgvector:
+        initialize-schema: true          # 시작 시 vector 확장 / 테이블 자동 생성
+        dimensions: 1536                 # text-embedding-3-small 의 출력 차원과 반드시 일치
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+
+# 실습용 청킹 파라미터
+rag:
+  chunk-size: 500
+  top-k: 4
 
 logging:
   level:

@@ -51,6 +51,19 @@
             <artifactId>spring-ai-pdf-document-reader</artifactId>
         </dependency>
 
+		<!-- chap05~ : pgvector VectorStore 자동 구성 (JDBC · PostgreSQL 드라이버 · pgvector 포함) -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-vector-store-pgvector</artifactId>
+		</dependency>
+		<!-- chap05~ : 앱 실행 시 루트의 docker-compose.yml 컨테이너 자동 시작 + 접속 정보 자동 연결 -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-docker-compose</artifactId>
+			<scope>runtime</scope>
+			<optional>true</optional>
+		</dependency>
+
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
