@@ -1,6 +1,11 @@
 spring:
   application:
     name: MySpringAIProject
+  # chap09 : 이미지·음성 업로드 크기 제한 (기본값 1MB 로는 사진·녹음 파일이 거절된다)
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   # chap05~ : pgvector 접속 정보 (docker-compose.yml 의 계정과 동일, 로컬 실습 전용)
   # pgvector/pgvector 이미지는 Docker Compose 연동이 PostgreSQL로 자동 인식하지 못하므로 직접 지정한다
   datasource:
@@ -20,6 +25,18 @@ spring:
       embedding:
         options:
           model: text-embedding-3-small
+      # chap09 : 이미지 생성 (S09 S6) — 프로젝트에서 허용된 모델만 사용 가능
+      image:
+        model: gpt-image-2.5-flare
+        # 비용은 모델보다 품질이 좌우한다. low(초안, 최저가) | medium(수업 시연 권장) | high
+        quality: medium
+      audio:
+        transcription:
+          model: whisper-1
+        speech:
+          model: gpt-4o-mini-tts
+          voice: alloy
+
     vectorstore:
       pgvector:
         initialize-schema: true          # 시작 시 vector 확장 / 테이블 자동 생성
@@ -69,3 +86,6 @@ expert:
 logging:
   level:
     dev.first.myspringai: DEBUG
+    # Spring AI 내부 동작(Tool 호출·MCP 통신 등)을 볼 때만 주석 해제
+    # (chap09 에서는 이미지 base64 가 콘솔에 길게 찍힐 수 있다)
+    # org.springframework.ai: DEBUG

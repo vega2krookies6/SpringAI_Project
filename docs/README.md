@@ -16,6 +16,7 @@
 | 7 | `chap06_rag_evaluation` | S06 RAG 품질 개선 – 튜닝과 평가 | 청크·검색 파라미터 튜닝 · 평가 세트 · Before/After 리포트 | [chap06_rag_evaluation.md](chap06_rag_evaluation.md) |
 | 8 | `chap07_rag_expert` | S07 RAG 응용 – 추천/판단 시스템 | 구조화 판정 × RAG · 근거 검증 · HITL 라우팅 | [chap07_rag_expert.md](chap07_rag_expert.md) |
 | 9 | `chap08_tool_mcp` | S08 Tool Calling과 MCP | @Tool 날씨·주문 조회 · 권한 검증 · MCP 클라이언트 연결 | [chap08_tool_mcp.md](chap08_tool_mcp.md) |
+| 10 | `chap09_multimodal` | S09 멀티모달 – 이미지·음성 | 이미지 생성 · Vision 구조화 추출 · STT · TTS | [chap09_multimodal.md](chap09_multimodal.md) |
 
 각 문서에서 슬라이드 번호(예: S10)는 해당 장 슬라이드의 페이지 번호입니다.
 소스 코드 주석에도 같은 번호가 적혀 있어 슬라이드와 코드를 맞춰 볼 수 있습니다.
@@ -40,7 +41,7 @@
 
 ## 3. 공통 주의 사항
 
-- **API 호출에는 비용이 듭니다.** 특히 여러 번 호출하는 실습(예: chap03 `/api/s03/lab/prompt-versions`, chap06 `/api/eval/run`)은 문서의 안내를 먼저 확인하세요.
+- **API 호출에는 비용이 듭니다.** 특히 여러 번 호출하는 실습(예: chap03 `/api/s03/lab/prompt-versions`, chap06 `/api/eval/run`)과 chap09의 이미지 생성 · Vision은 문서의 안내를 먼저 확인하세요.
 - **콘솔 실습은 실행 인자를 줄 때만 동작합니다.** 인자 없이 앱을 띄우면 REST API만 열립니다.
   - `chap01_chatclient`의 `AiRunner` → `--airunner`
   - `chap04_rag_basic`의 데모 → `--demo=similarity` / `chunking` / `minirag`

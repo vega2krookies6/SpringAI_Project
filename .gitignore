@@ -36,3 +36,5 @@ build/
 mydocs_pdf_ppt/
 
 .env
+### chap09 이미지 생성 결과물 (실행할 때마다 생성) ###
+uploads/

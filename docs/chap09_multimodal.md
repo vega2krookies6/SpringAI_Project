@@ -1,0 +1,90 @@
+# chap09_multimodal — 멀티모달: 이미지 · 음성
+
+> 대응 강의 슬라이드: S09_멀티모달_이미지음성
+> 소스 위치: `src/main/java/dev/first/myspringai/chap09_multimodal`
+> 목표: 이미지·음성도 ChatModel과 **같은 패턴(모델 주입 → call)** 으로 다룰 수 있음을 체감한다. 각 모달의 최소 동작 코드를 확인하고, 실무 적용 지점과 비용 감각을 잡는다.
+
+## 1. 모달별 모델 (S4)
+
+| 모달 | Spring AI 추상화 | 이 실습의 모델 (`application.yml`) | 슬라이드 |
+|---|---|---|---|
+| 이미지 생성 | `ImageModel` | `spring.ai.openai.image.model: gpt-image-2.5-flare` (`quality: medium`) | S6 |
+| Vision (이미지 이해) | `ChatClient` + `media()` | 채팅 모델 그대로 (`gpt-4o-mini`) | S7 |
+| STT (음성 → 텍스트) | `AudioTranscriptionModel` | `spring.ai.openai.audio.transcription.model: whisper-1` | S8 |
+| TTS (텍스트 → 음성) | `SpeechModel` | `spring.ai.openai.audio.speech.model: gpt-4o-mini-tts` | S9 |
+
+## 2. 클래스 구성
+
+| 패키지 | 클래스 | 슬라이드 | 역할 |
+|---|---|---|---|
+| `controller` | `MultimodalController` | S4 | 4개 모달 API, 입력 검증 (잘못된 입력은 모델 호출 없이 400) |
+| `service` | `ImageGenService` | S6 | 이미지 생성. base64 응답은 `uploads/`에 저장 |
+| `service` | `VisionService` | S7 | 이미지 설명 · 영수증 → `Receipt` 객체 |
+| `service` | `AudioService` | S8 · S9 | STT (`language=ko`) · TTS (mp3) |
+| `config` | `UploadResourceConfig` | S6 | `/images/**` → `uploads/` 폴더 연결 |
+
+## 3. 파악 순서
+
+1. **`ImageGenService`** (S6) — `imageModel.call(new ImagePrompt(...))`. ChatModel과 같은 모양입니다.
+   응답은 모델마다 다릅니다. `gpt-image` 계열은 **base64만** 주므로 파일로 저장하고, `dall-e` 계열은 **만료되는 URL**을 줍니다.
+   ⚠️ 호출 옵션을 `OpenAiImageOptions.builder()`로 만들 때 `.model(...)`을 빼면 Spring AI 기본값(`gpt-image-1-mini`)이 yml 설정을 덮어씁니다. 그래서 yml 값을 읽어 직접 넣습니다.
+   ⚠️ OpenAI 프로젝트에서 허용된 모델만 쓸 수 있습니다. 허용되지 않은 모델은 `400: The model '...' does not exist`로 거부됩니다 (대시보드 **Settings > Project > Limits**에서 확인).
+2. **`VisionService`** (S7) — `.user(u -> u.text(...).media(mimeType, image))`로 이미지를 첨부합니다.
+   `extractReceipt()`는 `.entity(Receipt.class)`로 **이미지 → 객체**를 한 번에 얻습니다. chap02의 구조화 응답과 같은 기능입니다.
+3. **`AudioService`** (S8 · S9) — STT는 `language("ko")`를 명시하는 것이 기본입니다. TTS는 `speechModel.call(text)` 한 줄입니다.
+4. **`MultimodalController`** — 업로드 파일의 실제 형식(`Content-Type`)을 Vision에 넘기고, 형식·크기·글자 수를 먼저 검증합니다.
+
+## 4. 실습 순서
+
+> PowerShell에서는 `curl` 대신 **`curl.exe`** 를 씁니다. (`curl`은 PowerShell의 다른 명령어 별칭입니다.)
+
+| STEP | 요청 | 확인할 것 |
+|---|---|---|
+| 1. 이미지 생성 (S6) | `GET /api/image?prompt=노을 지는 바닷가의 등대, 수채화` | 응답의 `url`(`/images/xxxx.png`)을 브라우저로 열기. 생성에 수 초 이상 걸림 |
+| 2. 이미지 설명 (S7) | `curl.exe -F "file=@uploads/xxxx.png" http://localhost:8080/api/vision/describe` | STEP 1에서 만든 이미지를 Vision이 설명 |
+| 3. 영수증 추출 (S7) | `curl.exe -F "file=@samples/emart.png" http://localhost:8080/api/vision/receipt` | `storeName` · `date` · `totalAmount` · `items` 객체. 읽을 수 없는 항목은 `null` |
+| 4. TTS (S9) | `curl.exe -o speech.mp3 "http://localhost:8080/api/tts?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"` | `speech.mp3` 재생 ("안녕하세요") |
+| 5. STT (S8) | `curl.exe -F "file=@speech.mp3" http://localhost:8080/api/stt` | STEP 4의 음성이 다시 텍스트로 |
+
+- curl은 **프로젝트 루트에서** 실행합니다. 실습 입력 파일은 `samples/`에 있습니다.
+- STEP 3 정답 (`samples/emart.png`) — 응답과 비교해 보세요.
+
+  | 항목 | 정답 |
+  |---|---|
+  | `storeName` | 이마트 (지점명 포함 여부는 모델마다 다름) |
+  | `date` | 2025-12-25 |
+  | `totalAmount` | 523330 |
+  | `items` | 17개 (첫 품목: 덴몬트 스파게티면 500g) |
+
+  이미지 해상도가 낮아(271×844) 품목명·숫자를 일부 잘못 읽을 수 있습니다. 이것도 관찰 포인트입니다 — **Vision 결과는 검증 없이 그대로 쓰면 안 됩니다.**
+- 직접 찍은 영수증으로 실습한다면 카드번호 등 개인정보를 가리고 쓰세요.
+- STEP 4 → 5는 **TTS 결과를 STT로 되돌리는 실습**이라 별도 음성 파일이 필요 없습니다.
+
+**입력 검증 (모델 호출 없이 400)**
+
+| 경우 | 기준 |
+|---|---|
+| `prompt` · `text`가 비어 있음 | — |
+| TTS 글자 수 초과 | 4096자 |
+| Vision에 이미지가 아닌 파일 | png · jpeg · webp · gif만 허용 |
+| STT에 음성이 아닌 파일 | mp3 · mp4 · mpeg · mpga · m4a · wav · webm 확장자만 허용 |
+| 파일 크기 초과 | 10MB (`spring.servlet.multipart.max-file-size`) |
+
+## 5. 실무 조합 — 콜센터 녹취 분석 (S10 · S11)
+
+```
+① 녹취 수집 → ② STT(language=ko) → ③ 전처리(화자 구분·개인정보 마스킹)
+→ ④ RAG 검색(chap05) → ⑤ 구조화 판정(chap07) → ⑥ 리포트
+```
+
+- 음성이 **텍스트가 되는 순간** 앞 장에서 배운 RAG와 구조화 판정을 그대로 쓸 수 있습니다.
+- STT 오인식은 뒤 단계 전체를 오염시킵니다. 전처리 품질이 파이프라인 품질의 상한입니다.
+- 이 파이프라인은 코드로 구현되어 있지 않습니다. 설계 관점으로만 다룹니다.
+
+## 6. 주의 사항
+
+- **비용이 큽니다.** 이미지 생성과 Vision(이미지 1장 = 텍스트 수천 토큰 수준)은 텍스트 호출보다 비쌉니다. 반복 호출을 피하세요.
+- **생성 이미지는 `uploads/`에 쌓입니다.** `.gitignore` 대상이며, 지워도 다음 생성 때 폴더가 다시 만들어집니다.
+- **로그 크기.** `application.yml`의 `# org.springframework.ai: DEBUG` 주석을 풀면 이미지 base64가 수 MB 단위로 콘솔에 찍힐 수 있습니다. 이 장 실습 때는 주석 상태로 두세요.
+- **저작권·초상권.** 생성 이미지는 "최종 결과물"보다 "초안"에 가치가 있습니다. 서비스에 노출하기 전에 정책을 확인하세요 (S6).
+- **통화 녹취는 민감 개인정보**입니다. 마스킹 · 보관 기간 · 동의 여부를 확인해야 합니다 (S11).
