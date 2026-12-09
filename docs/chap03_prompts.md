@@ -4,6 +4,33 @@
 > 소스 위치: `src/main/java/dev/first/myspringai/chap03_prompts`
 > 모든 엔드포인트는 GET이며 기본 경로는 `/api/s03`입니다. (각 컨트롤러 메서드 주석에 테스트 URL 기재)
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)** — chap01과 같습니다. 추가 의존성 없음.
+
+| artifactId | 용도 |
+|---|---|
+| `spring-boot-starter-webmvc` | REST API (`@RestController`) |
+| `spring-ai-starter-model-openai` | `ChatClient` · `ChatModel` 등 OpenAI 연동 (버전은 `spring-ai-bom` 2.0.3이 관리) |
+
+**파일 · 디렉토리** — 프롬프트 템플릿(`.st`, StringTemplate 문법)
+
+| 경로 | 사용하는 클래스 |
+|---|---|
+| `src/main/resources/prompts/system.st` | `PromptFileController` · `PromptFileService` (S9 외부 파일 프롬프트) |
+| `src/main/resources/prompts/few-shot-sentiment.st` | `FewShotService` (Few-shot 예시) |
+| `src/main/resources/prompts/system-customer-center.st` | `PromptQualityService` (프롬프트 품질 Before/After) |
+| `src/main/resources/prompts/system-hardened-refund-bot.st` | `PromptInjectionService` (인젝션 방어 프롬프트) |
+| `src/main/resources/application.properties` | `spring.ai.openai.chat.temperature=0.3` (비교 실험 재현성) |
+
+- `.st` 파일은 `@Value("classpath:/prompts/...")`로 주입됩니다. 파일 이름을 바꾸면 해당 클래스의 경로도 함께 바꿔야 합니다.
+
+**외부 준비**: 환경 변수 `OPENAI_API_KEY`
+
+> ⚠️ 현재 `pom.xml`에는 chap05의 pgvector 의존성이 들어 있어, **이 장을 실행할 때도 Docker Desktop이 켜져 있어야 앱이 시작됩니다.** DB 없이 실습하려면 `git checkout chap04-done`으로 chap04 시점 소스를 쓰세요.
+<!-- prereq:end -->
+
 ## 1. 파악 순서
 
 Controller와 Service는 **이름이 같은 1:1 짝**입니다. (`XxxController` → `XxxService`)
@@ -60,4 +87,4 @@ Controller와 Service는 **이름이 같은 1:1 짝**입니다. (`XxxController`
 - `/api/s03/injection/defense`는 방어 없는 봇과 방어된 봇을 모두 호출합니다.
   단, 1차 입력 검증에서 차단되면 방어된 봇은 호출하지 않습니다.
 - `/api/s03/technique/cheatsheet`, `/api/s03/template/prompt-file`은 LLM을 호출하지 않습니다.
-- 실습 재현성을 위해 `application.yml`에서 temperature를 0.3으로 고정해 두었습니다.
+- 실습 재현성을 위해 `application.properties`에서 temperature를 0.3으로 고정해 두었습니다.

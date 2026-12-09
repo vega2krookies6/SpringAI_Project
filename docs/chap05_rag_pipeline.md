@@ -12,6 +12,35 @@ chap04의 `MiniRagDemo`와 같은 흐름을 두 가지만 바꿔 실전 구조�
 | 저장소 | `SimpleVectorStore` (메모리, 재시작 시 소실) | **pgvector** (PostgreSQL, 데이터 유지) |
 | 검색 → 근거 주입 → 생성 | 직접 구현 | **`QuestionAnswerAdvisor`** 한 줄 |
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)** — chap04까지의 의존성에 아래를 추가합니다.
+
+| artifactId | 용도 |
+|---|---|
+| `spring-ai-vector-store-advisor` | `QuestionAnswerAdvisor` (검색 → 프롬프트 주입) — chap04부터 있음 |
+| `spring-ai-pdf-document-reader` | `PagePdfDocumentReader` (PDF 페이지 단위 읽기) |
+| `spring-ai-starter-vector-store-pgvector` | `PgVectorStore` 자동 구성 + JDBC · PostgreSQL 드라이버 |
+| `spring-boot-docker-compose` (runtime, optional) | 앱 시작 시 루트의 `docker-compose.yml` 컨테이너 자동 시작 |
+
+**파일 · 디렉토리**
+
+| 경로 | 용도 |
+|---|---|
+| `docker-compose.yml` (프로젝트 루트) | pgvector 컨테이너 정의 (`pgvector/pgvector:pg16`, DB `ragdb`, 계정 `rag`/`ragpass`, 포트 5432) |
+| `src/main/resources/docs/company-policy.txt` | 적재 대상 텍스트 (`IngestionService`, source=`company-policy.txt`) |
+| `src/main/resources/docs/sample-contract.pdf` | 적재 대상 PDF (`IngestionService`, source=`sample-contract.pdf`) |
+| `src/main/resources/application.properties` | `spring.datasource.*`, `spring.ai.vectorstore.pgvector.*`, `rag.top-k` |
+
+- `rag.chunk-size`(기본 500)는 설정 파일에 없으면 코드의 기본값을 씁니다.
+- DB 테이블 `vector_store`는 `initialize-schema=true`로 앱 시작 시 자동 생성됩니다. 이 장의 데이터는 메타데이터 `collection=rag-pipeline`으로 구분합니다.
+
+**외부 준비**
+- 환경 변수 `OPENAI_API_KEY`
+- **Docker Desktop 실행** (컨테이너는 앱이 자동으로 띄움)
+<!-- prereq:end -->
+
 ## 1. 실행 전 준비 — Docker (S6)
 
 1. **Docker Desktop을 설치하고 실행**해 둡니다.
@@ -25,7 +54,7 @@ chap04의 `MiniRagDemo`와 같은 흐름을 두 가지만 바꿔 실전 구조�
 
 3. **앱을 실행하면 컨테이너가 자동으로 뜹니다.** (`spring-boot-docker-compose`)
    - 앱을 종료하면 컨테이너도 멈춥니다. 적재한 데이터는 볼륨(`pgdata`)에 남습니다.
-   - 접속 정보는 `application.yml`의 `spring.datasource`에 직접 적습니다 (compose 파일의 계정과 동일).
+   - 접속 정보는 `application.properties`의 `spring.datasource`에 직접 적습니다 (compose 파일의 계정과 동일).
      Docker Compose 연동은 이미지 이름이 `postgres`일 때만 접속 정보를 자동으로 만들어 주는데,
      `pgvector/pgvector` 이미지는 PostgreSQL로 인식되지 않기 때문입니다.
 4. 앱 시작 시 `initialize-schema: true` 설정으로 vector 확장과 테이블(`vector_store`)이 자동 생성됩니다.
@@ -80,21 +109,24 @@ curl.exe -G "http://localhost:8080/api/rag/ask" --data-urlencode "q=연차는 �
 **적재는 한 번만 하면 됩니다.** 데이터가 DB에 남으므로 앱을 재시작해도 다시 적재할 필요가 없습니다.
 다시 적재하면 같은 문서의 기존 청크를 지우고 새로 저장합니다(중복 없음).
 
-## 5. 설정 (`application.yml`)
+## 5. 설정 (`application.properties`)
 
-```yaml
-spring.datasource:
-  url: jdbc:postgresql://localhost:5432/ragdb
-  username: rag                # docker-compose.yml 의 POSTGRES_USER
-  password: ragpass            # docker-compose.yml 의 POSTGRES_PASSWORD (로컬 실습 전용)
-spring.ai.vectorstore.pgvector:
-  initialize-schema: true      # 시작 시 확장·테이블 자동 생성
-  dimensions: 1536             # text-embedding-3-small 출력 차원과 반드시 일치
-  index-type: HNSW
-  distance-type: COSINE_DISTANCE
-rag:
-  chunk-size: 500              # 청크 크기 (토큰) — S06에서 실험
-  top-k: 4                     # 검색 결과 개수
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/ragdb
+# docker-compose.yml 의 POSTGRES_USER
+spring.datasource.username=rag
+# docker-compose.yml 의 POSTGRES_PASSWORD (로컬 실습 전용)
+spring.datasource.password=ragpass
+# 시작 시 확장·테이블 자동 생성
+spring.ai.vectorstore.pgvector.initialize-schema=true
+# text-embedding-3-small 출력 차원과 반드시 일치
+spring.ai.vectorstore.pgvector.dimensions=1536
+spring.ai.vectorstore.pgvector.index-type=HNSW
+spring.ai.vectorstore.pgvector.distance-type=COSINE_DISTANCE
+# 청크 크기 (토큰) — S06에서 실험
+rag.chunk-size=500
+# 검색 결과 개수
+rag.top-k=4
 ```
 
 ## 6. 트러블슈팅 (S17)
@@ -102,7 +134,7 @@ rag:
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | 앱이 시작되지 않고 Docker 관련 오류 | Docker Desktop이 꺼져 있음 | Docker Desktop 실행 후 재시작 |
-| `Failed to configure a DataSource: 'url' attribute is not specified` | `application.yml`에 `spring.datasource` 설정이 없음 | `url` · `username` · `password` 추가 (5. 설정 참고) |
+| `Failed to configure a DataSource: 'url' attribute is not specified` | `application.properties`에 `spring.datasource` 설정이 없음 | `url` · `username` · `password` 추가 (5. 설정 참고) |
 | `Port 5432 ... already allocated` | PC에 PostgreSQL이 이미 실행 중 | 로컬 PostgreSQL 중지, 또는 compose 포트를 `"5433:5432"`로 변경 |
 | 적재 시 dimension mismatch 오류 | `dimensions` ≠ 임베딩 모델 차원 | 차원을 맞추고 `docker compose down -v`로 테이블 재생성 |
 | 검색 결과가 항상 0건 | 적재를 안 했거나, 빈 텍스트가 저장됨 | `/ingest` 먼저 호출, 적재 로그의 청크 수 확인 |

@@ -4,6 +4,31 @@
 > 소스 위치: `src/main/java/dev/first/myspringai/chap02_chatmodel_advanced`
 > 목표: 실전 챗봇의 3요소 — ① 타입 안전(entity) ② 문맥 유지(ChatMemory) ③ 즉시 반응(스트리밍)을 구현한다.
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)**
+
+| artifactId | 용도 |
+|---|---|
+| `spring-boot-starter-webmvc` | REST API (`@RestController`) |
+| `spring-ai-starter-model-openai` | `ChatClient` · `ChatModel` 등 OpenAI 연동 (버전은 `spring-ai-bom` 2.0.3이 관리) |
+| `lombok` (optional) | `MovieService`의 `@Slf4j`. `maven-compiler-plugin`에 annotation processor로 등록되어 있음 |
+
+- `ChatMemory` · `MessageWindowChatMemory`(대화 기억)와 `Flux`(스트리밍, reactor-core)는 `spring-ai-starter-model-openai`가 함께 가져옵니다. 별도 추가 없음.
+- IntelliJ에서는 **Settings > Build > Compiler > Annotation Processors > Enable annotation processing**을 켜야 Lombok이 동작합니다.
+
+**파일 · 디렉토리**
+
+| 경로 | 용도 |
+|---|---|
+| `src/main/resources/application.properties` | OpenAI 접속 · 모델 설정 |
+
+**외부 준비**: 환경 변수 `OPENAI_API_KEY`
+
+> ⚠️ 현재 `pom.xml`에는 chap05의 pgvector 의존성이 들어 있어, **이 장을 실행할 때도 Docker Desktop이 켜져 있어야 앱이 시작됩니다.** DB 없이 실습하려면 `git checkout chap04-done`으로 chap04 시점 소스를 쓰세요.
+<!-- prereq:end -->
+
 ## 1. 클래스 구성
 
 ### 구조화 응답 (S9~S12)

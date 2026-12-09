@@ -4,6 +4,38 @@
 > 소스 위치: `src/main/java/dev/first/myspringai/chap08_tool_mcp`
 > 목표: LLM이 외부 시스템을 쓰게 만든다. `@Tool`로 자바 메서드를 직접 노출하고(Part 1), MCP 서버의 도구를 설정만으로 연결한다(Part 2).
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)**
+
+| artifactId | 용도 | 필요한 Part |
+|---|---|---|
+| `spring-ai-starter-model-openai` | `@Tool` · `@ToolParam` · `ChatClient.defaultTools()` | Part 1 · 2 |
+| `spring-ai-starter-mcp-client` | MCP 클라이언트 (stdio 연결, `ToolCallbackProvider` 자동 등록) | Part 2 |
+
+- `@Tool`은 별도 의존성이 필요 없습니다. MCP 클라이언트만 추가합니다.
+
+**파일 · 디렉토리**
+
+| 경로 | 용도 |
+|---|---|
+| `mcp-docs/` (프로젝트 루트) | MCP filesystem 서버가 접근할 수 있는 **유일한** 폴더 (git 포함) |
+| `mcp-docs/meeting-notes.md` | Part 2 실습용 예제 회의록 |
+| `src/main/resources/application.properties` | `spring.ai.mcp.client.*` (Part 2), `demo.current-user` (Part 1 주문 조회의 인증 주체) |
+
+**외부 준비**
+
+| 항목 | Part 1 (@Tool) | Part 2 (MCP) |
+|---|---|---|
+| 환경 변수 `OPENAI_API_KEY` | 필요 | 필요 |
+| 환경 변수 `MCP_ENABLED=true` | — | 필요 (기본값 false) |
+| Node.js (`npx`) | — | 필요 (`@modelcontextprotocol/server-filesystem`을 자동 다운로드·실행) |
+| 환경 변수 `MCP_FS_PATH` | — | 선택 (기본 `./mcp-docs`, 폴더가 반드시 있어야 함) |
+
+> ⚠️ 현재 `pom.xml`에 pgvector 의존성이 있어 이 장도 **Docker Desktop이 켜져 있어야** 앱이 시작됩니다.
+<!-- prereq:end -->
+
 ## 1. Tool Calling 원리 (S5)
 
 ```
@@ -31,7 +63,7 @@
    - 수령인 이름은 반환하지 않음 (반환 데이터 최소화)
    - 읽기 도구만 제공. 쓰기 도구는 사람 확인(HITL) 후 실행해야 함 (부수효과)
 3. **`ToolController`** — `defaultTools(weatherTools, orderTools)`로 등록. 같은 질문을 `/ask`와 `/ask-notool`에 보내 비교합니다.
-4. **`application.yml`의 `spring.ai.mcp`** (S12) → **`McpController`** (S11) — 도구 코드는 0줄. MCP 서버가 알려 준 도구 목록(`ToolCallbackProvider`)을 `@Tool`과 같은 `defaultTools(...)`로 넘깁니다. (`defaultToolCallbacks()`는 Spring AI 2.0에서 deprecated)
+4. **`application.properties`의 `spring.ai.mcp`** (S12) → **`McpController`** (S11) — 도구 코드는 0줄. MCP 서버가 알려 준 도구 목록(`ToolCallbackProvider`)을 `@Tool`과 같은 `defaultTools(...)`로 넘깁니다. (`defaultToolCallbacks()`는 Spring AI 2.0에서 deprecated)
 
 ## 4. Part 1 — @Tool 실습
 
@@ -75,8 +107,8 @@ MCP는 **기본값이 꺼져 있습니다.** 켜지 않으면 chap01~07 실습�
    LLM이 도구를 부르지 않고 "회의록 파일 경로를 알려 주세요"라고 되묻습니다.
    도구가 연결돼 있어도, **언제·어떤 순서로 쓸지 알려 주지 않으면 호출되지 않습니다.**
 
-**설정 포인트 (`application.yml`)**
-- Windows의 `npx`는 배치 파일이라 Java가 직접 실행하지 못합니다. 그래서 `command: cmd.exe` + `/c npx ...`로 감쌌습니다. macOS/Linux는 `command: npx`로 바꾸고 `"/c"`, `"npx"` 두 줄을 지웁니다.
+**설정 포인트 (`application.properties`)**
+- Windows의 `npx`는 배치 파일이라 Java가 직접 실행하지 못합니다. 그래서 `command=cmd.exe` + `args[0]=/c`, `args[1]=npx`로 감쌌습니다. macOS/Linux는 `command=npx`로 바꾸고 `/c`, `npx` 두 줄을 지운 뒤 나머지 `args`를 `[0]`부터 다시 번호를 매깁니다.
 - MCP 서버가 접근할 수 있는 폴더는 **프로젝트 루트의 `mcp-docs/`뿐**입니다. 다른 폴더는 환경 변수 `MCP_FS_PATH`로 지정하되, 폴더가 반드시 있어야 합니다.
 - filesystem 서버는 **쓰기 도구(`write_file` 등)도 노출합니다.** 실습 원본 폴더를 연결하지 마세요 (S9 부수효과).
 

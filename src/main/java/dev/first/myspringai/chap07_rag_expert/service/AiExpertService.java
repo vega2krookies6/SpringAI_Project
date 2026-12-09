@@ -160,7 +160,7 @@ public class AiExpertService {
                 verification.verified(), warnings, routing);
     }
 
-    /** S10 — score 구간에 따른 HITL 라우팅 (임계값은 application.yml expert.*) */
+    /** S10 — score 구간에 따른 HITL 라우팅 (임계값은 application.properties expert.*) */
     private String route(int score) {
         if (score >= autoApproveScore) return ROUTE_AUTO_APPROVE;
         if (score >= reviewRequiredScore) return ROUTE_REVIEW_REQUIRED;

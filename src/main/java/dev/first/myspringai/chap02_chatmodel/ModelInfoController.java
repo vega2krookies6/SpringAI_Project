@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * 슬라이드: S02_ChatModel_심화
  * S5 ChatModel — 모델 계층: 스타터가 자동 구성한 제공자별 구현체(OpenAiChatModel)를 확인
- * (모델명 옵션은 S01_SpringAI_시작 S21 application.yml 참고)
+ * (모델명 옵션은 S01_SpringAI_시작 S21 application.properties 참고)
  */
 @RestController
 @RequestMapping("/api")

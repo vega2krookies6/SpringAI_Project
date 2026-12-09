@@ -4,6 +4,27 @@
 > 소스 위치: `src/main/java/dev/first/myspringai/chap02_chatmodel`
 > 목표: `ChatClient` 아래에 있는 저수준 인터페이스 `ChatModel`을 직접 써 보고, 두 계층의 차이를 이해한다.
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)** — chap01과 같습니다. 추가 의존성 없음.
+
+| artifactId | 용도 |
+|---|---|
+| `spring-boot-starter-webmvc` | REST API (`@RestController`) |
+| `spring-ai-starter-model-openai` | `ChatClient` · `ChatModel` 등 OpenAI 연동 (버전은 `spring-ai-bom` 2.0.3이 관리) |
+
+**파일 · 디렉토리**
+
+| 경로 | 용도 |
+|---|---|
+| `src/main/resources/application.properties` | `spring.ai.openai.chat.model` — `ModelInfoController`·`OpenAIService`가 `@Value`로 읽어 응답에 표시 |
+
+**외부 준비**: 환경 변수 `OPENAI_API_KEY`
+
+> ⚠️ 현재 `pom.xml`에는 chap05의 pgvector 의존성이 들어 있어, **이 장을 실행할 때도 Docker Desktop이 켜져 있어야 앱이 시작됩니다.** DB 없이 실습하려면 `git checkout chap04-done`으로 chap04 시점 소스를 쓰세요.
+<!-- prereq:end -->
+
 ## 1. ChatModel vs ChatClient (S5·S6)
 
 | 구분 | `ChatModel` (모델 계층) | `ChatClient` (애플리케이션 계층) |

@@ -22,7 +22,7 @@ import java.util.UUID;
  * 슬라이드: S09_멀티모달_이미지음성 — S4 통일된 추상화 · S6 이미지 생성
  *
  * ChatModel 과 같은 패턴: 주입받아서 call().
- * 모델은 application.yml 의 spring.ai.openai.image.model 을 따른다.
+ * 모델은 application.properties 의 spring.ai.openai.image.model 을 따른다.
  *
  * 응답 형식은 모델마다 다르다.
  *  - gpt-image 계열   : base64 만 반환 → uploads/ 에 저장하고 /images/파일명 으로 제공 (UploadResourceConfig)
@@ -48,10 +48,10 @@ public class ImageGenService {
     private final String quality;
 
     /**
-     * @param modelName application.yml 의 spring.ai.openai.image.model
+     * @param modelName application.properties 의 spring.ai.openai.image.model
      *                  ※ 호출 옵션에 모델을 직접 넣어야 한다. OpenAiImageOptions.builder() 는 모델을 비워 두면
-     *                    기본값(gpt-image-1-mini)을 채우고, 이 값이 yml 설정을 덮어쓴다. (Spring AI 2.0.3)
-     * @param quality   application.yml 의 spring.ai.openai.image.quality (low | medium | high)
+     *                    기본값(gpt-image-1-mini)을 채우고, 이 값이 설정 파일 값을 덮어쓴다. (Spring AI 2.0.3)
+     * @param quality   application.properties 의 spring.ai.openai.image.quality (low | medium | high)
      *                  지정하지 않으면 auto 로 생성되어 비용이 커질 수 있다.
      */
     public ImageGenService(ImageModel imageModel,

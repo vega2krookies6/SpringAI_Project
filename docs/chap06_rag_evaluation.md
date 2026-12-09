@@ -6,6 +6,31 @@
 > 평가 세트: `src/main/resources/eval/evaluation-set.json` (15문항)
 > 목표: **측정 없이는 개선 없다.** 평가 세트로 현재 품질을 숫자로 재고, 튜닝 1가지를 적용한 뒤 다시 재서 Before/After를 비교한다.
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)** — chap05와 같습니다. 추가 의존성 없음.
+
+- `RelevancyEvaluator` · `EvaluationRequest`(LLM-as-a-Judge)는 `spring-ai-starter-model-openai`가 함께 가져옵니다.
+- 평가 세트 JSON은 Spring Boot 4 기본 Jackson 3(`tools.jackson.databind.json.JsonMapper`)으로 읽습니다 (`spring-boot-starter-webmvc`에 포함).
+- pgvector 관련 의존성(`spring-ai-starter-vector-store-pgvector`, `spring-boot-docker-compose`)이 필요합니다.
+
+**파일 · 디렉토리**
+
+| 경로 | 용도 |
+|---|---|
+| `docker-compose.yml` (프로젝트 루트) | pgvector 컨테이너 (chap05와 공용) |
+| `src/main/resources/docs/company-policy.txt` | 튜닝 실험용 적재 문서 (`TuningService`) |
+| `src/main/resources/eval/evaluation-set.json` | 평가 세트 15문항 (`EvaluationService`) |
+| `src/main/resources/application.properties` | `rag.chunk-sizes`, `rag.active-chunk-size`, `rag.top-k`, `rag.similarity-threshold` |
+
+- 이 장의 데이터는 `collection=tuning` + 메타데이터 `chunkSize`로 구분합니다.
+
+**외부 준비**
+- 환경 변수 `OPENAI_API_KEY`
+- Docker Desktop 실행
+<!-- prereq:end -->
+
 ## 1. 실행 전 준비
 
 - **chap05와 같은 환경을 씁니다.** Docker Desktop이 켜져 있어야 하며, 앱을 실행하면 pgvector 컨테이너가 자동으로 뜹니다. ([chap05_rag_pipeline.md](chap05_rag_pipeline.md) 1장 참고)
@@ -57,14 +82,14 @@
 | 0. 적재 | 청크 크기별 3벌 적재 | `POST http://localhost:8080/api/tuning/ingest-all` |
 | 1. 관찰 | 같은 질문을 청크 크기별로 비교 | `GET http://localhost:8080/api/tuning/compare?q=연차 유급휴가는 며칠인가요?&topK=2` |
 | 2. Before | 현재 설정으로 평가 → 리포트 저장 | `POST http://localhost:8080/api/eval/run` |
-| 3. 튜닝 | **한 번에 한 가지만** 변경 | `application.yml`의 `rag.*` (6장 참고) |
+| 3. 튜닝 | **한 번에 한 가지만** 변경 | `application.properties`의 `rag.*` (6장 참고) |
 | 4. After | **앱 재시작** 후 같은 평가 다시 실행 | `POST http://localhost:8080/api/eval/run` |
 | 5. 비교 | 통과율 · 근거 적중률 · 평균 토큰 · `failedIds` 비교 | Before/After 리포트 |
 
 ```powershell
 curl.exe -X POST "http://localhost:8080/api/tuning/ingest-all"
 curl.exe -X POST "http://localhost:8080/api/eval/run" -o before.json
-# application.yml 수정 → 앱 재시작
+# application.properties 수정 → 앱 재시작
 curl.exe -X POST "http://localhost:8080/api/eval/run" -o after.json
 ```
 
@@ -76,14 +101,17 @@ curl.exe -X POST "http://localhost:8080/api/eval/run" -o after.json
 | GET | `http://localhost:8080/api/tuning/search?q=연차&chunkSize=500&category=인사규정` | 메타데이터 필터 |
 | GET | `http://localhost:8080/api/eval/ask?q=연차 유급휴가는 며칠인가요?` | 현재 설정으로 질의응답 1건 |
 
-## 6. 튜닝 대상 설정 (`application.yml`)
+## 6. 튜닝 대상 설정 (`application.properties`)
 
-```yaml
-rag:
-  chunk-sizes: 200,500,1000     # ingest-all 이 적재할 청크 크기 목록
-  active-chunk-size: 500        # 평가·질의에 쓸 청크 크기 (chunk-sizes 중 하나여야 함)
-  top-k: 4                      # 근거 개수
-  similarity-threshold: 0.0     # 최소 유사도 (0.0 = 제한 없음)
+```properties
+# ingest-all 이 적재할 청크 크기 목록
+rag.chunk-sizes=200,500,1000
+# 평가·질의에 쓸 청크 크기 (chunk-sizes 중 하나여야 함)
+rag.active-chunk-size=500
+# 근거 개수
+rag.top-k=4
+# 최소 유사도 (0.0 = 제한 없음)
+rag.similarity-threshold=0.0
 ```
 
 | 바꿀 값 | 기대 효과 (S6·S7) | 주의 |

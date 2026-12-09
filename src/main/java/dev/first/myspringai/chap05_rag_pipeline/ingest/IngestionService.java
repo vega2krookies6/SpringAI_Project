@@ -43,7 +43,7 @@ public class IngestionService {
     public static final String COLLECTION_KEY = "collection";
     public static final String COLLECTION = "rag-pipeline";
 
-    /** 청킹 고정 파라미터 (chunkSize만 application.yml로 조정) */
+    /** 청킹 고정 파라미터 (chunkSize만 application.properties로 조정) */
     private static final int MIN_CHUNK_SIZE_CHARS = 100;
     private static final int MIN_CHUNK_LENGTH_TO_EMBED = 5;
     private static final int MAX_NUM_CHUNKS = 10000;

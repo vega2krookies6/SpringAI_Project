@@ -16,7 +16,7 @@ import java.util.List;
  *
  * 미션: 동일 기사로 V1→V4를 각 3회 실행하고
  *      ① 형식 일관성 ② 핵심 포착 ③ 분량 준수 세 기준으로 비교표를 작성.
- *      (1회 비교는 운이다 — temperature 0.3 고정, application.yml 참조)
+ *      (1회 비교는 운이다 — temperature 0.3 고정, application.properties 참조)
  */
 @Service
 public class PromptLabService {

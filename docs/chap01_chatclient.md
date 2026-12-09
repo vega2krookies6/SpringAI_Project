@@ -4,6 +4,29 @@
 > 소스 위치: `src/main/java/dev/first/myspringai/chap01_chatclient`
 > 목표: `ChatClient` 체인 `prompt() → user() → call()/stream() → content()`를 직접 호출해 본다.
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)**
+
+| artifactId | 용도 |
+|---|---|
+| `spring-boot-starter-webmvc` | REST API (`@RestController`) |
+| `spring-ai-starter-model-openai` | `ChatClient` · `ChatModel` 등 OpenAI 연동 (버전은 `spring-ai-bom` 2.0.3이 관리) |
+
+**파일 · 디렉토리**
+
+| 경로 | 용도 |
+|---|---|
+| `src/main/resources/application.properties` | `spring.ai.openai.api-key=${OPENAI_API_KEY}`, `spring.ai.openai.chat.model`, `spring.ai.openai.chat.temperature` |
+
+**외부 준비**
+- 환경 변수 `OPENAI_API_KEY`
+- `AiRunner`(콘솔 실습)를 돌릴 때만 실행 인자 `--airunner`
+
+> ⚠️ 현재 `pom.xml`에는 chap05의 pgvector 의존성이 들어 있어, **이 장을 실행할 때도 Docker Desktop이 켜져 있어야 앱이 시작됩니다.** DB 없이 실습하려면 `git checkout chap04-done`으로 chap04 시점 소스를 쓰세요.
+<!-- prereq:end -->
+
 ## 1. 클래스 구성
 
 | 클래스 | 종류 | 슬라이드 | 역할 |
@@ -47,7 +70,7 @@ curl.exe -N -G "http://localhost:8080/api/stream" --data-urlencode "question=Spr
 
 - `call()`은 답이 다 만들어진 뒤 한 번에 오고, `stream()`은 첫 토큰부터 바로 옵니다.
 - `/api/stream`은 `.system("한국어로 답변하세요")`로 응답 언어를 고정합니다. 이 한 줄을 지우고 영어로 질문하면 차이를 볼 수 있습니다.
-- 옵션(model · temperature · max-tokens)은 `application.yml`에 있습니다 (S21·S22).
+- 옵션(model · temperature · max-tokens)은 `application.properties`에 있습니다 (S21·S22).
 
 ## 5. 주의 사항
 

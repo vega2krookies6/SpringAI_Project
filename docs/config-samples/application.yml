@@ -1,3 +1,7 @@
+# 참고용 — 실제로 앱이 읽는 설정은 src/main/resources/application.properties 입니다.
+# 같은 설정을 YAML 형식으로 쓰면 이렇게 됩니다. (이 위치의 파일은 Spring Boot 가 자동으로 읽지 않습니다)
+# properties 를 바꿨다면 이 파일은 최신이 아닐 수 있습니다.
+
 spring:
   application:
     name: MySpringAIProject

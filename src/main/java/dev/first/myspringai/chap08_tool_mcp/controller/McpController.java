@@ -20,7 +20,7 @@ import java.util.Map;
  *
  * S11 연결 흐름: ① 서버 연결(stdio) → ② 도구 목록 조회(tools/list) → ③ LLM 에 도구 명세 제공
  *               → ④ 호출 요청(tools/call) → ⑤ 결과를 답변에 반영
- * 핵심: 우리가 작성한 도구 코드는 0줄이다. @Tool 은 코드를 쓰지만 MCP 는 설정(application.yml)을 쓴다.
+ * 핵심: 우리가 작성한 도구 코드는 0줄이다. @Tool 은 코드를 쓰지만 MCP 는 설정(application.properties)을 쓴다.
  *
  * ※ 환경 변수 MCP_ENABLED=true 이고 Node.js(npx) 가 설치되어 있어야 동작한다.
  *   MCP 가 꺼져 있으면 ToolCallbackProvider 빈이 없으므로 ObjectProvider 로 선택 주입한다.

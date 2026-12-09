@@ -5,6 +5,33 @@
 > 실습 문서: `src/main/resources/docs/company-policy.txt` (가상의 사내 인사규정)
 > 콘솔 데모입니다. `--demo` 인자를 줄 때만 실행되며, 인자가 없으면 아무것도 하지 않습니다.
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)**
+
+| artifactId | 용도 |
+|---|---|
+| `spring-boot-starter-webmvc` | REST API (`@RestController`) |
+| `spring-ai-starter-model-openai` | `ChatClient` · `ChatModel` 등 OpenAI 연동 (버전은 `spring-ai-bom` 2.0.3이 관리) |
+| `spring-ai-vector-store-advisor` | `SimpleVectorStore`(메모리 Vector Store, DB 불필요) · `QuestionAnswerAdvisor` |
+
+- `EmbeddingModel`, `TextReader`, `TokenTextSplitter`, `Document`는 `spring-ai-starter-model-openai`가 함께 가져옵니다.
+
+**파일 · 디렉토리**
+
+| 경로 | 사용하는 클래스 |
+|---|---|
+| `src/main/resources/docs/company-policy.txt` | `ChunkingDemo` · `MiniRagDemo` (가상의 사내 인사규정) |
+| `src/main/resources/application.properties` | `spring.ai.openai.embedding.options.model=text-embedding-3-small` |
+
+**외부 준비**
+- 환경 변수 `OPENAI_API_KEY`
+- 실행 인자 `--demo=similarity` / `chunking` / `minirag`
+
+> ⚠️ 현재 `pom.xml`에는 chap05의 pgvector 의존성이 들어 있어, **이 장을 실행할 때도 Docker Desktop이 켜져 있어야 앱이 시작됩니다.** DB 없이 실습하려면 `git checkout chap04-done`으로 chap04 시점 소스를 쓰세요.
+<!-- prereq:end -->
+
 ## 1. 실행 순서
 
 PPT 흐름과 같은 순서로 실행합니다. 앞의 두 데모로 RAG의 재료를 익히고, 마지막에 조립합니다.

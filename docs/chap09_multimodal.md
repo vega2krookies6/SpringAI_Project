@@ -4,9 +4,36 @@
 > 소스 위치: `src/main/java/dev/first/myspringai/chap09_multimodal`
 > 목표: 이미지·음성도 ChatModel과 **같은 패턴(모델 주입 → call)** 으로 다룰 수 있음을 체감한다. 각 모달의 최소 동작 코드를 확인하고, 실무 적용 지점과 비용 감각을 잡는다.
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)** — 추가 의존성 없음.
+
+| artifactId | 용도 |
+|---|---|
+| `spring-ai-starter-model-openai` | `ImageModel`(이미지 생성) · `OpenAiAudioTranscriptionModel`(STT) · `OpenAiAudioSpeechModel`(TTS) · Vision(`ChatClient` + `media()`) |
+| `spring-boot-starter-webmvc` | 파일 업로드(`MultipartFile`) · 정적 리소스 제공(`/images/**`) |
+
+**파일 · 디렉토리**
+
+| 경로 | 용도 | git |
+|---|---|---|
+| `samples/emart.png` (프로젝트 루트) | Vision 영수증 추출 실습 입력 | 포함 |
+| `uploads/` (프로젝트 루트) | 이미지 생성 결과 저장 폴더. 없으면 자동 생성, `/images/파일명`으로 제공 | 제외 (`.gitignore`) |
+| `src/main/resources/application.properties` | `spring.servlet.multipart.*`(10MB), `spring.ai.openai.image.model` · `image.quality`, `spring.ai.openai.audio.*` | — |
+| `speech.mp3` | `/api/tts` 실행 결과 (curl `-o`로 저장). STT 실습 입력으로 재사용 | 만들어지는 파일 |
+
+**외부 준비**
+- 환경 변수 `OPENAI_API_KEY`
+- **OpenAI 프로젝트의 모델 허용** (대시보드 **Settings > Project > Limits**): 이미지 `gpt-image-2.5-flare`, STT `whisper-1`, TTS `gpt-4o-mini-tts`. 허용되지 않은 모델은 `400: The model '...' does not exist`로 거부됩니다.
+- curl은 **프로젝트 루트에서** 실행합니다 (`samples/`, `uploads/` 상대 경로).
+
+> ⚠️ 현재 `pom.xml`에 pgvector 의존성이 있어 이 장도 **Docker Desktop이 켜져 있어야** 앱이 시작됩니다.
+<!-- prereq:end -->
+
 ## 1. 모달별 모델 (S4)
 
-| 모달 | Spring AI 추상화 | 이 실습의 모델 (`application.yml`) | 슬라이드 |
+| 모달 | Spring AI 추상화 | 이 실습의 모델 (`application.properties`) | 슬라이드 |
 |---|---|---|---|
 | 이미지 생성 | `ImageModel` | `spring.ai.openai.image.model: gpt-image-2.5-flare` (`quality: medium`) | S6 |
 | Vision (이미지 이해) | `ChatClient` + `media()` | 채팅 모델 그대로 (`gpt-4o-mini`) | S7 |
@@ -27,7 +54,7 @@
 
 1. **`ImageGenService`** (S6) — `imageModel.call(new ImagePrompt(...))`. ChatModel과 같은 모양입니다.
    응답은 모델마다 다릅니다. `gpt-image` 계열은 **base64만** 주므로 파일로 저장하고, `dall-e` 계열은 **만료되는 URL**을 줍니다.
-   ⚠️ 호출 옵션을 `OpenAiImageOptions.builder()`로 만들 때 `.model(...)`을 빼면 Spring AI 기본값(`gpt-image-1-mini`)이 yml 설정을 덮어씁니다. 그래서 yml 값을 읽어 직접 넣습니다.
+   ⚠️ 호출 옵션을 `OpenAiImageOptions.builder()`로 만들 때 `.model(...)`을 빼면 Spring AI 기본값(`gpt-image-1-mini`)이 설정 파일 값을 덮어씁니다. 그래서 yml 값을 읽어 직접 넣습니다.
    ⚠️ OpenAI 프로젝트에서 허용된 모델만 쓸 수 있습니다. 허용되지 않은 모델은 `400: The model '...' does not exist`로 거부됩니다 (대시보드 **Settings > Project > Limits**에서 확인).
 2. **`VisionService`** (S7) — `.user(u -> u.text(...).media(mimeType, image))`로 이미지를 첨부합니다.
    `extractReceipt()`는 `.entity(Receipt.class)`로 **이미지 → 객체**를 한 번에 얻습니다. chap02의 구조화 응답과 같은 기능입니다.
@@ -85,6 +112,6 @@
 
 - **비용이 큽니다.** 이미지 생성과 Vision(이미지 1장 = 텍스트 수천 토큰 수준)은 텍스트 호출보다 비쌉니다. 반복 호출을 피하세요.
 - **생성 이미지는 `uploads/`에 쌓입니다.** `.gitignore` 대상이며, 지워도 다음 생성 때 폴더가 다시 만들어집니다.
-- **로그 크기.** `application.yml`의 `# org.springframework.ai: DEBUG` 주석을 풀면 이미지 base64가 수 MB 단위로 콘솔에 찍힐 수 있습니다. 이 장 실습 때는 주석 상태로 두세요.
+- **로그 크기.** `application.properties`의 `#logging.level.org.springframework.ai=DEBUG` 주석을 풀면 이미지 base64가 수 MB 단위로 콘솔에 찍힐 수 있습니다. 이 장 실습 때는 주석 상태로 두세요.
 - **저작권·초상권.** 생성 이미지는 "최종 결과물"보다 "초안"에 가치가 있습니다. 서비스에 노출하기 전에 정책을 확인하세요 (S6).
 - **통화 녹취는 민감 개인정보**입니다. 마스킹 · 보관 기간 · 동의 여부를 확인해야 합니다 (S11).

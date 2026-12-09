@@ -20,11 +20,56 @@
 
 각 문서에서 슬라이드 번호(예: S10)는 해당 장 슬라이드의 페이지 번호입니다.
 소스 코드 주석에도 같은 번호가 적혀 있어 슬라이드와 코드를 맞춰 볼 수 있습니다.
+각 장 문서 맨 앞의 **준비물** 절에 그 장에 필요한 의존성 · 파일 · 디렉토리 · 외부 준비가 정리되어 있습니다.
+
+## 1-1. 장별 의존성 (`pom.xml`)
+
+버전은 Spring Boot 4.0.10 parent와 `spring-ai-bom` 2.0.3이 관리하므로 각 의존성에 `<version>`을 쓰지 않습니다.
+
+| artifactId | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 용도 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `spring-boot-starter-webmvc` | ● | ● | ● | ● | ● | ● | ● | ● | ● | REST API · 파일 업로드 · Jackson 3 |
+| `spring-ai-starter-model-openai` | ● | ● | ● | ● | ● | ● | ● | ● | ● | Chat · Embedding · Image · Audio · Tool · Evaluator |
+| `lombok` (optional) | | ● | | | | | | | | `@Slf4j` (chap02_chatmodel_advanced) |
+| `spring-ai-vector-store-advisor` | | | | ● | ● | ● | ● | | | `SimpleVectorStore` · `QuestionAnswerAdvisor` |
+| `spring-ai-pdf-document-reader` | | | | | ● | | | | | PDF 적재 |
+| `spring-ai-starter-vector-store-pgvector` | | | | | ● | ● | ● | | | `PgVectorStore` + JDBC · PostgreSQL 드라이버 |
+| `spring-boot-docker-compose` (runtime, optional) | | | | | ● | ● | ● | | | 앱 시작 시 pgvector 컨테이너 자동 실행 |
+| `spring-ai-starter-mcp-client` | | | | | | | | ● | | MCP 클라이언트 (Part 2) |
+| `spring-boot-devtools` (runtime, optional) | | | | | | | | | | 개발 편의 (자동 재시작) — 실습 필수 아님 |
+| `spring-boot-starter-webmvc-test` (test) | | | | | | | | | | 테스트 — 실습 필수 아님 |
+
+> pgvector 의존성은 classpath에 있기만 해도 DataSource를 구성합니다. 그래서 chap05 의존성을 추가한 뒤에는 **어느 장을 실습하든 Docker Desktop이 필요**합니다.
+
+## 1-2. 프로젝트 디렉토리
+
+```
+MySpringAIProject/
+├── pom.xml
+├── docker-compose.yml              chap05~07  pgvector 컨테이너 정의
+├── mcp-docs/                       chap08     MCP filesystem 서버의 접근 허용 폴더
+│   └── meeting-notes.md
+├── samples/                        chap09     업로드 실습 입력 파일
+│   └── emart.png
+├── uploads/                        chap09     이미지 생성 결과 (자동 생성, gitignore)
+├── docs/                           학생용 문서 (이 폴더)
+│   └── config-samples/application.yml   설정의 YAML 버전 (참고용, 앱이 읽지 않음)
+└── src/main/
+    ├── java/dev/first/myspringai/  chap01 ~ chap09 패키지
+    └── resources/
+        ├── application.properties  전 장 공통 설정
+        ├── prompts/*.st            chap03     프롬프트 템플릿 4개
+        ├── docs/
+        │   ├── company-policy.txt  chap04~06  가상의 사내 인사규정
+        │   ├── sample-contract.pdf chap05     가상의 개발 계약서
+        │   └── cloud-instances.txt chap07     가상의 인스턴스 스펙·요금
+        └── eval/evaluation-set.json chap06    평가 세트 15문항
+```
 
 ## 2. 실행 전 준비
 
 1. **Java 17 이상**, Spring Boot 4.0.x, Spring AI 2.0.3
-2. **OpenAI API Key를 환경 변수로 등록** — 코드나 `application.yml`에 직접 쓰지 않습니다.
+2. **OpenAI API Key를 환경 변수로 등록** — 코드나 `application.properties`에 직접 쓰지 않습니다.
    ```powershell
    # Windows (PowerShell) — 현재 창에만 적용
    $env:OPENAI_API_KEY="sk-..."

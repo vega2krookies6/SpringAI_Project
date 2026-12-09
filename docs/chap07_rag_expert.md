@@ -6,6 +6,28 @@
 > 시나리오: S7 옵션 A — 클라우드 인스턴스 추천
 > 목표: "검색해서 **답하기**"를 "검색해서 **판단하기**"로 바꾼다. 판정과 근거를 한 번의 호출로 받고, 근거를 검증해 신뢰할 수 있는 판단만 자동 진행한다.
 
+<!-- prereq:start -->
+## 준비물
+
+**의존성 (`pom.xml`)** — chap05와 같습니다. 추가 의존성 없음.
+
+- 구조화 판정(`.entity(Recommendation.class)`)은 `spring-ai-starter-model-openai`, 검색은 `spring-ai-starter-vector-store-pgvector`를 씁니다.
+
+**파일 · 디렉토리**
+
+| 경로 | 용도 |
+|---|---|
+| `docker-compose.yml` (프로젝트 루트) | pgvector 컨테이너 (chap05와 공용) |
+| `src/main/resources/docs/cloud-instances.txt` | 근거 문서 (`ExpertIngestionService`, 가상의 인스턴스 스펙·요금) |
+| `src/main/resources/application.properties` | `expert.top-k`, `expert.auto-approve-score`, `expert.review-required-score` |
+
+- 이 장의 데이터는 `collection=expert`로 구분합니다.
+
+**외부 준비**
+- 환경 변수 `OPENAI_API_KEY`
+- Docker Desktop 실행
+<!-- prereq:end -->
+
 ## 1. Q&A와 무엇이 다른가 (S5)
 
 | 구분 | Q&A (chap05·06) | 판단 (chap07) |
@@ -55,12 +77,14 @@
 | 근거 검증 실패 | `HOLD` (score를 49 이하로 하향) | 근거를 믿을 수 없으면 자동 진행 금지 |
 | 검색 0건 · 응답 파싱 실패 | `HOLD` (decision = "판단 보류") | 억지 판단보다 보류가 안전 |
 
-임계값은 `application.yml`에서 조정합니다.
-```yaml
-expert:
-  top-k: 6                    # 판단에는 비교 대상이 여러 개 필요 (Q&A보다 많이)
-  auto-approve-score: 80      # 이상이면 자동 진행
-  review-required-score: 50   # 미만이면 판단 보류
+임계값은 `application.properties`에서 조정합니다.
+```properties
+# 판단에는 비교 대상이 여러 개 필요 (Q&A보다 많이)
+expert.top-k=6
+# 이상이면 자동 진행
+expert.auto-approve-score=80
+# 미만이면 판단 보류
+expert.review-required-score=50
 ```
 
 ## 5. 실습 순서 (S10)

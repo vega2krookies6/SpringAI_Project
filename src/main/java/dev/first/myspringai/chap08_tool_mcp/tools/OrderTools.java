@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  *   - 읽기 도구만 노출한다. "주문 취소" 같은 쓰기 도구는 사람 확인 후 실행해야 한다 (S9 부수효과)
  *
  * 실무에서는 SecurityContextHolder 로 인증 주체를 얻지만,
- * 데모에서는 application.yml 의 demo.current-user 로 대체한다.
+ * 데모에서는 application.properties 의 demo.current-user 로 대체한다.
  */
 @Component
 public class OrderTools {

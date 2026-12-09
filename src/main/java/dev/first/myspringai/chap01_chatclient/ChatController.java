@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * 슬라이드: S01_SpringAI_시작
  * S20 ChatController — 첫 REST API · S23 스트리밍 처리
- * (S21·S22 옵션은 application.yml, S24 401·429 에러 대응은 실행 환경에서 확인)
+ * (S21·S22 옵션은 application.properties, S24 401·429 에러 대응은 실행 환경에서 확인)
  */
 @RestController
 @RequestMapping("/api")
