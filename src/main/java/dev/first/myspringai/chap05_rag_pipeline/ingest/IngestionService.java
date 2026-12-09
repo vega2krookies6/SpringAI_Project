@@ -26,6 +26,9 @@ import java.util.Map;
  *  - S13 청킹             : TokenTextSplitter
  *
  * 같은 문서를 다시 적재하면 기존 청크를 source 기준으로 먼저 삭제한다 (중복 적재 방지).
+ *
+ * chap06(튜닝·평가)과 같은 vector_store 테이블을 쓰므로, 모든 청크에 collection = "rag-pipeline"을 붙여
+ * 논리적으로 분리한다. 삭제·검색은 항상 이 collection 안에서만 한다.
  */
 @Service
 public class IngestionService {
@@ -35,6 +38,10 @@ public class IngestionService {
     /** 메타데이터 source 값 — 검색 필터·재적재 삭제의 기준 */
     public static final String SOURCE_POLICY = "company-policy.txt";
     public static final String SOURCE_CONTRACT = "sample-contract.pdf";
+
+    /** 장(chapter)별 데이터 분리 키 — chap06과 같은 테이블을 쓰므로 반드시 필요 */
+    public static final String COLLECTION_KEY = "collection";
+    public static final String COLLECTION = "rag-pipeline";
 
     /** 청킹 고정 파라미터 (chunkSize만 application.yml로 조정) */
     private static final int MIN_CHUNK_SIZE_CHARS = 100;
@@ -65,7 +72,8 @@ public class IngestionService {
                 "source", SOURCE_POLICY,
                 "category", "인사규정",
                 "department", "인사팀",
-                "updated", "2025-11-01"
+                "updated", "2025-11-01",
+                COLLECTION_KEY, COLLECTION
         ));
         List<Document> docs = reader.get();
 
@@ -94,7 +102,10 @@ public class IngestionService {
             log.warn("경고: 텍스트가 비어 있는 페이지 {}건 - 스캔본 PDF일 수 있습니다 (OCR 필요)", emptyPages);
         }
 
-        docs.forEach(d -> d.getMetadata().put("source", SOURCE_CONTRACT));
+        docs.forEach(d -> {
+            d.getMetadata().put("source", SOURCE_CONTRACT);
+            d.getMetadata().put(COLLECTION_KEY, COLLECTION);
+        });
         List<Document> chunks = split(docs);
         replace(SOURCE_CONTRACT, chunks);
 
@@ -105,10 +116,12 @@ public class IngestionService {
     /**
      * 같은 source의 기존 청크를 지우고 새 청크를 저장한다.
      * S12 — source 메타데이터가 있어야 "문서 단위 재적재·삭제"가 가능하다.
+     * 삭제 범위는 이 장의 collection으로 한정한다 (chap06 데이터 보호).
      * add() 내부에서 EmbeddingModel이 호출되어 임베딩과 저장이 함께 일어난다 (S14).
      */
     private void replace(String source, List<Document> chunks) {
-        vectorStore.delete(new FilterExpressionBuilder().eq("source", source).build());
+        FilterExpressionBuilder b = new FilterExpressionBuilder();
+        vectorStore.delete(b.and(b.eq(COLLECTION_KEY, COLLECTION), b.eq("source", source)).build());
         vectorStore.add(chunks);
     }
 

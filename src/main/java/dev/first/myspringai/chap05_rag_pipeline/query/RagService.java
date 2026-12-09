@@ -1,5 +1,6 @@
 package dev.first.myspringai.chap05_rag_pipeline.query;
 
+import dev.first.myspringai.chap05_rag_pipeline.ingest.IngestionService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.document.Document;
@@ -40,11 +41,15 @@ public class RagService {
         this.defaultTopK = defaultTopK;
 
         // S15 — Advisor 하나로 검색 -> 주입 -> 생성이 완성된다
+        // 검색 범위를 이 장의 collection으로 한정 (같은 테이블의 chap06 데이터가 섞이지 않도록)
         this.ragChatClient = builder.clone()
                 .defaultSystem(RAG_SYSTEM_PROMPT)
                 .defaultAdvisors(
                         QuestionAnswerAdvisor.builder(vectorStore)
-                                .searchRequest(SearchRequest.builder().topK(defaultTopK).build())
+                                .searchRequest(SearchRequest.builder()
+                                        .topK(defaultTopK)
+                                        .filterExpression(collectionFilter().build())
+                                        .build())
                                 .build())
                 .build();
 
@@ -59,15 +64,23 @@ public class RagService {
      * @param source 메타데이터 source 필터 (null·공백이면 필터 없음)
      */
     public List<Document> search(String q, Integer topK, String source) {
-        SearchRequest.Builder request = SearchRequest.builder()
-                .query(q)
-                .topK(topK != null ? topK : defaultTopK);
-
+        FilterExpressionBuilder b = new FilterExpressionBuilder();
+        FilterExpressionBuilder.Op filter = collectionFilter();
         if (source != null && !source.isBlank()) {
             // 사용자 입력을 문자열로 이어 붙이지 않고 값으로 전달 — 필터 표현식 인젝션 방지
-            request.filterExpression(new FilterExpressionBuilder().eq("source", source).build());
+            filter = b.and(filter, b.eq("source", source));
         }
-        return vectorStore.similaritySearch(request.build());
+
+        return vectorStore.similaritySearch(SearchRequest.builder()
+                .query(q)
+                .topK(topK != null ? topK : defaultTopK)
+                .filterExpression(filter.build())
+                .build());
+    }
+
+    /** 이 장(chap05)의 데이터만 대상으로 하는 필터 */
+    private static FilterExpressionBuilder.Op collectionFilter() {
+        return new FilterExpressionBuilder().eq(IngestionService.COLLECTION_KEY, IngestionService.COLLECTION);
     }
 
     /** S16 STEP 3 — RAG 질의응답 */

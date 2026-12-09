@@ -29,9 +29,19 @@ spring:
 
 # 실습용 청킹 파라미터
 rag:
-  chunk-size: 500
+  # 청킹 실험 대상 크기 (S06 S6)
+  chunk-sizes: 200,500,1000
+  # 현재 운영 설정 (Before/After 실험의 기준선)
+  active-chunk-size: 500
   top-k: 4
+  similarity-threshold: 0.0
 
+expert:
+  top-k: 6                    # 판단에는 비교 대상이 여러 개 필요 (Q&A보다 많이)
+  # HITL 라우팅 임계값 (S07 S10)
+  auto-approve-score: 80      # 이상이면 자동 진행
+  review-required-score: 50   # 미만이면 판단 보류
+  
 logging:
   level:
     dev.first.myspringai: DEBUG

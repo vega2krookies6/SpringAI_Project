@@ -13,6 +13,8 @@
 | 4 | `chap03_prompts` | S03 Prompt Engineering | 프롬프트 품질 · Template · Few-shot · CoT · 인젝션 방어 | [chap03_prompts.md](chap03_prompts.md) |
 | 5 | `chap04_rag_basic` | S04 RAG 개념과 Vector Store 기초 | 임베딩 유사도 · 청킹 · 미니 RAG (콘솔 데모) | [chap04_rag_basic.md](chap04_rag_basic.md) |
 | 6 | `chap05_rag_pipeline` | S05 RAG 파이프라인 구축 | pgvector 적재 · 검색 검증 · QuestionAnswerAdvisor | [chap05_rag_pipeline.md](chap05_rag_pipeline.md) |
+| 7 | `chap06_rag_evaluation` | S06 RAG 품질 개선 – 튜닝과 평가 | 청크·검색 파라미터 튜닝 · 평가 세트 · Before/After 리포트 | [chap06_rag_evaluation.md](chap06_rag_evaluation.md) |
+| 8 | `chap07_rag_expert` | S07 RAG 응용 – 추천/판단 시스템 | 구조화 판정 × RAG · 근거 검증 · HITL 라우팅 | [chap07_rag_expert.md](chap07_rag_expert.md) |
 
 각 문서에서 슬라이드 번호(예: S10)는 해당 장 슬라이드의 페이지 번호입니다.
 소스 코드 주석에도 같은 번호가 적혀 있어 슬라이드와 코드를 맞춰 볼 수 있습니다.
@@ -37,7 +39,7 @@
 
 ## 3. 공통 주의 사항
 
-- **API 호출에는 비용이 듭니다.** 특히 여러 번 호출하는 실습(예: chap03 `/api/s03/lab/prompt-versions`)은 문서의 안내를 먼저 확인하세요.
+- **API 호출에는 비용이 듭니다.** 특히 여러 번 호출하는 실습(예: chap03 `/api/s03/lab/prompt-versions`, chap06 `/api/eval/run`)은 문서의 안내를 먼저 확인하세요.
 - **콘솔 실습은 실행 인자를 줄 때만 동작합니다.** 인자 없이 앱을 띄우면 REST API만 열립니다.
   - `chap01_chatclient`의 `AiRunner` → `--airunner`
   - `chap04_rag_basic`의 데모 → `--demo=similarity` / `chunking` / `minirag`

@@ -114,4 +114,7 @@ rag:
 - **chap05부터는 Docker가 항상 필요합니다.** 앱이 시작될 때 DB에 접속하므로, chap01~04 API만 쓸 때도 컨테이너가 함께 뜹니다.
   DB 없이 chap01~04만 실행하려면 그 시점의 태그로 돌아갑니다: `git checkout chap04-done`
 - **적재(`/ingest`, `/ingest-pdf`)는 임베딩 API를 호출합니다.** 문서 전체를 임베딩하므로 반복 호출 시 비용이 누적됩니다.
+- **chap06과 같은 `vector_store` 테이블을 씁니다.** 모든 청크에 `collection = "rag-pipeline"` 메타데이터를 붙여 chap06(`collection = "tuning"`)과 분리합니다.
+  삭제·검색은 항상 이 collection 안에서만 하므로 두 장의 데이터가 서로 지워지거나 섞이지 않습니다.
+  `collection`이 없던 이전 버전으로 적재한 데이터는 검색되지 않으니 `/ingest`, `/ingest-pdf`를 한 번 다시 호출하세요.
 - **비밀번호(`ragpass`)는 로컬 실습 전용입니다.** 실제 서버 비밀번호를 compose 파일에 직접 쓰지 마세요.

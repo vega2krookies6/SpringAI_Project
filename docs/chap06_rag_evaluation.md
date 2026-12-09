@@ -1,0 +1,126 @@
+# chap06_rag_evaluation — RAG 튜닝과 평가
+
+> 대응 강의 슬라이드: S06_RAG품질개선_튜닝과평가
+> 소스 위치: `src/main/java/dev/first/myspringai/chap06_rag_evaluation`
+> 실습 문서: `src/main/resources/docs/company-policy.txt` (가상의 사내 인사규정)
+> 평가 세트: `src/main/resources/eval/evaluation-set.json` (15문항)
+> 목표: **측정 없이는 개선 없다.** 평가 세트로 현재 품질을 숫자로 재고, 튜닝 1가지를 적용한 뒤 다시 재서 Before/After를 비교한다.
+
+## 1. 실행 전 준비
+
+- **chap05와 같은 환경을 씁니다.** Docker Desktop이 켜져 있어야 하며, 앱을 실행하면 pgvector 컨테이너가 자동으로 뜹니다. ([chap05_rag_pipeline.md](chap05_rag_pipeline.md) 1장 참고)
+- **chap05와 같은 `vector_store` 테이블을 씁니다.** chap06의 모든 청크에는 `collection = "tuning"` 메타데이터가 붙어 chap05(`rag-pipeline`) 데이터와 섞이지 않습니다.
+- chap05의 적재를 하지 않았어도 chap06은 독립적으로 실습할 수 있습니다.
+
+## 2. 클래스 구성
+
+| 패키지 | 클래스 | 슬라이드 | 역할 |
+|---|---|---|---|
+| `controller` | `TuningController` | S6·S7 | `/api/tuning/*` — 청크 크기별 적재·비교, 검색 파라미터 실험 |
+| `controller` | `EvalController` | S10~S12·S14 | `/api/eval/*` — 질의응답, 평가 세트 실행 |
+| `tuning` | `TuningService` | S6·S7 | 같은 문서를 200/500/1000 토큰으로 각각 적재 (`chunkSize` 메타데이터로 구분) |
+| `eval` | `EvalRagService` | S10·S11 | 평가 대상 RAG. **사용한 근거 문서를 함께 반환** |
+| `eval` | `EvaluationService` | S5·S10~S12 | 평가 세트 실행 → 통과율·근거 적중률·토큰 리포트 |
+| `eval` | `EvaluationSet` | S12 | `evaluation-set.json` 매핑 모델 |
+
+## 3. 파악 순서
+
+1. **`TuningService.ingestAll()`** (S6)
+   - 같은 문서를 청크 크기마다 따로 적재합니다. `chunkSize` 메타데이터를 다르게 붙여 한 테이블 안에 "논리적 컬렉션"을 만듭니다.
+2. **`TuningService.compare()` · `search()`** (S6·S7)
+   - 필터로 청크 크기를 골라 검색합니다. `topK` · `similarityThreshold` · `category`를 바꿔 가며 결과를 비교합니다.
+3. **`EvalRagService.ask()`** (S10·S11)
+   - chap05는 `QuestionAnswerAdvisor`를 썼지만, 여기서는 **직접 검색**합니다. 평가(`EvaluationRequest`)에 "그때 사용된 근거 문서"가 필요하기 때문입니다.
+4. **`evaluation-set.json` → `EvaluationSet`** (S12)
+   - 일반 9 · 경계 3 · 함정 3. 문항마다 기대 근거(`expectedSource`, 예: `제12조`)와 답변 가능 여부(`answerable`)가 있습니다.
+5. **`EvaluationService.run()`** (S5·S10)
+   - 문항별 판정 규칙은 아래 4장을 참고합니다.
+
+## 4. 평가 판정 규칙 (`EvaluationService`)
+
+| 문항 | 조건 | 판정 | note |
+|---|---|---|---|
+| 함정 (`answerable: false`) | 답변에 "확인할 수 없습니다" 포함 | PASS | 환각 억제 성공 |
+| 함정 | 그 외 | FAIL | 근거 없이 답변함 (환각) |
+| 일반·경계 | "확인할 수 없습니다"라고 답함 + 근거 적중 O | FAIL | 근거는 검색됐으나 답변 실패 (프롬프트·생성 확인) |
+| 일반·경계 | "확인할 수 없습니다"라고 답함 + 근거 적중 X | FAIL | 검색 실패 (topK/threshold/청크 크기 확인) |
+| 일반·경계 | 답변함 → `RelevancyEvaluator`(LLM-as-a-Judge) 판정 | PASS / FAIL | 관련성 통과 / 관련성 미달 |
+
+**근거 적중(`evidenceHit`)**: 검색된 근거 텍스트에 기대 조항(예: `제12조`)이 들어 있는지 확인합니다.
+**검색 단계**와 **생성 단계** 중 어디서 실패했는지 나누는 데 씁니다.
+청크가 조항 중간에서 잘려 조항 번호가 빠지면, 실제로는 맞는 근거여도 `false`가 될 수 있습니다.
+
+## 5. 실습 순서 (S14 Before/After 리포트)
+
+| STEP | 할 일 | URL / 위치 |
+|---|---|---|
+| 0. 적재 | 청크 크기별 3벌 적재 | `POST http://localhost:8080/api/tuning/ingest-all` |
+| 1. 관찰 | 같은 질문을 청크 크기별로 비교 | `GET http://localhost:8080/api/tuning/compare?q=연차 유급휴가는 며칠인가요?&topK=2` |
+| 2. Before | 현재 설정으로 평가 → 리포트 저장 | `POST http://localhost:8080/api/eval/run` |
+| 3. 튜닝 | **한 번에 한 가지만** 변경 | `application.yml`의 `rag.*` (6장 참고) |
+| 4. After | **앱 재시작** 후 같은 평가 다시 실행 | `POST http://localhost:8080/api/eval/run` |
+| 5. 비교 | 통과율 · 근거 적중률 · 평균 토큰 · `failedIds` 비교 | Before/After 리포트 |
+
+```powershell
+curl.exe -X POST "http://localhost:8080/api/tuning/ingest-all"
+curl.exe -X POST "http://localhost:8080/api/eval/run" -o before.json
+# application.yml 수정 → 앱 재시작
+curl.exe -X POST "http://localhost:8080/api/eval/run" -o after.json
+```
+
+그 밖의 실험용 URL은 다음과 같습니다.
+
+| 메서드 | URL | 설명 |
+|---|---|---|
+| GET | `http://localhost:8080/api/tuning/search?q=연차&topK=4&threshold=0.5` | 임계값을 올리면 결과가 줄어드는지 |
+| GET | `http://localhost:8080/api/tuning/search?q=연차&chunkSize=500&category=인사규정` | 메타데이터 필터 |
+| GET | `http://localhost:8080/api/eval/ask?q=연차 유급휴가는 며칠인가요?` | 현재 설정으로 질의응답 1건 |
+
+## 6. 튜닝 대상 설정 (`application.yml`)
+
+```yaml
+rag:
+  chunk-sizes: 200,500,1000     # ingest-all 이 적재할 청크 크기 목록
+  active-chunk-size: 500        # 평가·질의에 쓸 청크 크기 (chunk-sizes 중 하나여야 함)
+  top-k: 4                      # 근거 개수
+  similarity-threshold: 0.0     # 최소 유사도 (0.0 = 제한 없음)
+```
+
+| 바꿀 값 | 기대 효과 (S6·S7) | 주의 |
+|---|---|---|
+| `active-chunk-size` 500 → 200 | 정밀 매칭 ↑, 평균 토큰 ↓ | 조항이 잘려 예외 조항 누락 위험 |
+| `active-chunk-size` 500 → 1000 | 문맥 보존 ↑ | 노이즈 ↑, 평균 토큰 ↑ |
+| `top-k` 4 → 2 | 노이즈 ↓, 토큰 ↓ | 정답 근거를 놓칠 수 있음 (근거 적중률 확인) |
+| `similarity-threshold` 0.0 → 0.5 | 무관한 근거 차단, 함정 문항 통과율 ↑ | 너무 높으면 일반 문항이 "검색 실패" |
+
+**값은 앱이 시작될 때 읽습니다.** 바꾼 뒤에는 반드시 앱을 재시작하세요.
+청크 크기만 바꿀 때는 다시 적재할 필요가 없습니다. 200/500/1000이 이미 모두 적재되어 있습니다.
+
+## 7. 리포트 읽는 법 (`/api/eval/run` 응답)
+
+| 필드 | 의미 |
+|---|---|
+| `overallPassRate` | 전체 통과율 (예: `12/15 (80%)`) |
+| `passRateByType` | 일반 · 경계 · 함정별 통과율 |
+| `evidenceHitRate` | 기대 근거가 있는 문항 중 근거가 검색된 비율 → **검색 품질** |
+| `avgContextTokensApprox` | 문항당 평균 근거 토큰 (근사치, 한국어 2글자 ≈ 1토큰) → **비용** |
+| `failedIds` | 실패한 문항 ID — Before/After를 비교해 **회귀**(새로 깨진 문항)를 찾는다 |
+| `items` | 문항별 상세 (`pass`, `note`, `evidenceHit`, `answerPreview`) |
+
+**전체 통과율이 올라도 개별 문항이 깨질 수 있습니다** (S5 회귀).
+After의 `failedIds`에 Before에는 없던 ID가 있는지 반드시 확인하세요.
+
+## 8. 트러블슈팅
+
+| 증상 | 원인 | 해결 |
+|---|---|---|
+| 모든 문항이 "검색 실패" | 적재를 안 했거나 `active-chunk-size`가 적재되지 않은 크기 | `/api/tuning/ingest-all` 호출, `active-chunk-size`가 `chunk-sizes`에 있는지 확인 |
+| 함정 문항이 계속 FAIL | 근거가 없어도 그럴듯하게 답함 (환각) | `similarity-threshold`를 올려 무관한 근거 차단 |
+| 같은 설정인데 결과가 조금씩 다름 | LLM 답변·판정의 무작위성 | `temperature` 고정(0.3), 여러 번 실행해 경향으로 판단 |
+| `evidenceHit`가 false인데 답은 맞음 | 청크 경계에서 조항 번호가 잘림 | 청크 크기를 키우거나 `items`의 답변을 직접 확인 |
+
+## 9. 주의 사항
+
+- **`/api/eval/run`은 비용이 큽니다.** 15문항 기준으로 답변 생성 15회와 관련성 판정 최대 12회, 모두 합쳐 **LLM을 최대 약 27회** 호출합니다.
+- **`/api/tuning/ingest-all`은 문서를 3번 임베딩합니다.** 청크 크기 3종 각각 적재하기 때문입니다. 다시 호출하면 기존 chap06 청크를 지우고 새로 적재합니다.
+- **평가 세트는 출발점입니다.** S12에 따르면 20~30문항이면 충분하고, 운영하면서 실제 질문으로 계속 보강합니다.
