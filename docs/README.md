@@ -15,6 +15,7 @@
 | 6 | `chap05_rag_pipeline` | S05 RAG 파이프라인 구축 | pgvector 적재 · 검색 검증 · QuestionAnswerAdvisor | [chap05_rag_pipeline.md](chap05_rag_pipeline.md) |
 | 7 | `chap06_rag_evaluation` | S06 RAG 품질 개선 – 튜닝과 평가 | 청크·검색 파라미터 튜닝 · 평가 세트 · Before/After 리포트 | [chap06_rag_evaluation.md](chap06_rag_evaluation.md) |
 | 8 | `chap07_rag_expert` | S07 RAG 응용 – 추천/판단 시스템 | 구조화 판정 × RAG · 근거 검증 · HITL 라우팅 | [chap07_rag_expert.md](chap07_rag_expert.md) |
+| 9 | `chap08_tool_mcp` | S08 Tool Calling과 MCP | @Tool 날씨·주문 조회 · 권한 검증 · MCP 클라이언트 연결 | [chap08_tool_mcp.md](chap08_tool_mcp.md) |
 
 각 문서에서 슬라이드 번호(예: S10)는 해당 장 슬라이드의 페이지 번호입니다.
 소스 코드 주석에도 같은 번호가 적혀 있어 슬라이드와 코드를 맞춰 볼 수 있습니다.
@@ -43,5 +44,6 @@
 - **콘솔 실습은 실행 인자를 줄 때만 동작합니다.** 인자 없이 앱을 띄우면 REST API만 열립니다.
   - `chap01_chatclient`의 `AiRunner` → `--airunner`
   - `chap04_rag_basic`의 데모 → `--demo=similarity` / `chunking` / `minirag`
+- **MCP(chap08 Part 2)는 기본값이 꺼져 있습니다.** 환경 변수 `MCP_ENABLED=true`와 Node.js가 있어야 켜집니다.
 - **실행이 끝나도 앱은 계속 떠 있습니다.** 다시 실행하기 전에 `Ctrl+C`로 종료하세요. 그렇지 않으면 `Port 8080 was already in use` 오류가 납니다.
 - **클래스 이름을 바꾼 뒤에는 `clean`을 하세요.** 옛 `.class` 파일이 남아 Bean이 중복 등록될 수 있습니다.

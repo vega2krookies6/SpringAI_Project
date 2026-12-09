@@ -34,3 +34,5 @@ build/
 
 
 mydocs_pdf_ppt/
+
+.env

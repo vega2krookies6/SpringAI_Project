@@ -26,6 +26,30 @@ spring:
         dimensions: 1536                 # text-embedding-3-small 의 출력 차원과 반드시 일치
         index-type: HNSW
         distance-type: COSINE_DISTANCE
+    # chap08 : MCP 클라이언트 (S08 S12) — 기본은 꺼짐. 켜려면 환경 변수 MCP_ENABLED=true + Node.js 필요
+    mcp:
+      client:
+        enabled: ${MCP_ENABLED:false}
+        name: chap08-mcp-client
+        stdio:
+          connections:
+            filesystem:
+              # Windows 의 npx 는 배치 파일(npx.cmd)이라 Java 가 직접 실행하지 못하므로 cmd.exe /c 로 감싼다
+              # macOS/Linux 는 command: npx 로 바꾸고 args 의 "/c", "npx" 두 줄을 삭제한다
+              command: cmd.exe
+              args:
+                - "/c"
+                - "npx"
+                - "-y"
+                - "@modelcontextprotocol/server-filesystem"
+                # MCP 서버가 접근할 수 있는 유일한 폴더 (반드시 존재해야 함).
+                # filesystem 서버는 쓰기 도구도 노출하므로 실습 원본이 아닌 전용 폴더로 범위를 좁힌다 (S08 S9)
+                - "${MCP_FS_PATH:./mcp-docs}"
+
+# chap08 : DB 조회 Tool 의 데모 인증 주체 (S08 S8)
+demo:
+  # 데모 사용자 (SecurityContext 대체) - 이 사용자만 자신의 주문을 조회할 수 있다
+  current-user: "user-1024"
 
 # 실습용 청킹 파라미터
 rag:
