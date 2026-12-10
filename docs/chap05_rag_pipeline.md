@@ -24,6 +24,62 @@ chap04의 `MiniRagDemo`와 같은 흐름을 두 가지만 바꿔 실전 구조�
 | `spring-ai-starter-vector-store-pgvector` | `PgVectorStore` 자동 구성 + JDBC · PostgreSQL 드라이버 |
 | `spring-boot-docker-compose` (runtime, optional) | 앱 시작 시 루트의 `docker-compose.yml` 컨테이너 자동 시작 |
 
+```xml
+<!-- 버전은 spring-ai-bom(2.0.3) · Spring Boot parent가 관리하므로 <version>을 쓰지 않습니다 -->
+<dependency>
+    <groupId>org.springframework.ai</groupId>
+    <artifactId>spring-ai-pdf-document-reader</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.ai</groupId>
+    <artifactId>spring-ai-starter-vector-store-pgvector</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-docker-compose</artifactId>
+    <scope>runtime</scope>
+    <optional>true</optional>
+</dependency>
+```
+
+### 의존성별 상세 설명
+
+**① `spring-ai-pdf-document-reader` — PDF를 `Document`로 읽기**
+- PDF 파일을 페이지 단위로 읽어 Spring AI의 `Document`(텍스트 + 메타데이터) 목록으로 바꿉니다. 내부적으로 Apache PDFBox를 사용합니다.
+- 코드: `IngestionService`의 `PagePdfDocumentReader` · `PdfDocumentReaderConfig`
+- 메타데이터에 페이지 번호가 들어가므로, 답변 근거가 "몇 페이지"인지 추적할 수 있습니다.
+- 텍스트 파일용 `TextReader`와 청킹용 `TokenTextSplitter`는 기본 스타터에 들어 있어 따로 추가하지 않습니다.
+- ⚠️ 스캔한 이미지 PDF는 글자를 읽지 못합니다 (OCR 아님). 텍스트를 선택·복사할 수 있는 PDF만 적재됩니다.
+
+**② `spring-ai-starter-vector-store-pgvector` — 벡터 저장소를 PostgreSQL로**
+- `VectorStore` 인터페이스의 구현체 `PgVectorStore`를 **자동으로 Bean 등록**합니다. 코드는 `VectorStore`만 주입받으므로, chap04의 `SimpleVectorStore`에서 저장소만 바뀌고 사용법은 같습니다.
+- 함께 들어오는 것: Spring JDBC(`JdbcTemplate`) · HikariCP 커넥션 풀 · PostgreSQL JDBC 드라이버
+- `application.properties`의 설정으로 동작이 정해집니다.
+
+  | 설정 | 값 | 의미 |
+  |---|---|---|
+  | `spring.ai.vectorstore.pgvector.initialize-schema` | `true` | 앱 시작 시 `vector_store` 테이블 · 인덱스 자동 생성 |
+  | `spring.ai.vectorstore.pgvector.dimensions` | `1536` | 임베딩 벡터 길이. `text-embedding-3-small`의 출력 길이와 **반드시 같아야 함** |
+  | `spring.ai.vectorstore.pgvector.index-type` | `HNSW` | 근사 최근접 검색 인덱스 (빠른 검색) |
+  | `spring.ai.vectorstore.pgvector.distance-type` | `COSINE_DISTANCE` | 유사도 계산 방식 (chap04의 코사인 유사도와 같은 개념) |
+
+- ⚠️ 이 의존성은 classpath에 **있기만 해도 DataSource를 만들고 DB에 접속**합니다. 그래서 chap05 이후에는 **다른 장을 실습할 때도 DB(Docker)가 필요**합니다.
+- ⚠️ 임베딩 모델을 바꿔 벡터 길이가 달라지면 기존 테이블과 맞지 않아 오류가 납니다. 테이블을 지우고 다시 적재해야 합니다.
+
+**③ `spring-boot-docker-compose` — DB 컨테이너 자동 실행 (개발 편의)**
+- 앱을 실행하면 프로젝트 루트의 `docker-compose.yml`을 찾아 **`docker compose up`을 대신 실행**하고, 컨테이너가 준비(healthcheck 통과)될 때까지 기다립니다.
+- 컨테이너의 접속 정보(호스트 · 포트 · 계정)를 읽어 DataSource에 **자동으로 연결**합니다.
+- `runtime` : 코드에서 직접 쓰는 클래스가 없고 실행할 때만 필요합니다.
+- `optional` : 이 프로젝트를 의존성으로 가져가는 다른 프로젝트에는 전달되지 않습니다.
+- 개발용 기능입니다. Spring Boot Maven 플러그인이 실행 jar를 만들 때 이 모듈을 빼므로, 운영 환경(`java -jar`)에서는 동작하지 않습니다. 운영에서는 DB 접속 정보를 직접 설정합니다.
+- 기본 설정(`start_and_stop`)에서는 앱을 종료하면 컨테이너도 **정지**됩니다. 컨테이너를 지우는 것은 아니며, 데이터는 볼륨 `pgdata`에 남아 다음 실행 때 그대로 쓰입니다.
+- 앱을 띄우기 전에 이미 컨테이너가 실행 중이었다면, 새로 시작하지 않고 그 컨테이너에 연결합니다.
+
+**참고 — `spring-ai-vector-store-advisor` (chap04부터 있음)**
+- `QuestionAnswerAdvisor`가 들어 있습니다. 질문으로 `VectorStore`를 검색하고, 찾은 문서를 프롬프트에 넣는 일을 대신합니다.
+- 저장소 종류(Simple · pgvector)와 무관하게 `VectorStore` 인터페이스만 사용하므로 chap04 · chap05 모두에서 동작합니다.
+- Advisor 전반은 [advisor_guide.md](advisor_guide.md)를 참고하세요.
+
 **파일 · 디렉토리**
 
 | 경로 | 용도 |
@@ -105,6 +161,30 @@ curl -X POST "http://localhost:8080/api/rag/ingest"
 curl -G "http://localhost:8080/api/rag/search" --data-urlencode "q=연차"
 curl -G "http://localhost:8080/api/rag/ask" --data-urlencode "q=연차는 며칠인가요?"
 ```
+
+### 4-1. RAG 적용 · 미적용 비교 질문
+
+문서에만 있는 구체적인 숫자를 묻는 질문입니다. `/ask`와 `/ask-norag`에 **같은 질문**을 넣어 비교합니다.
+질문마다 서로 다른 조항 2개를 묻기 때문에, 검색 결과(`top-k=4`) 안에 두 근거가 모두 들어오는지도 함께 볼 수 있습니다.
+
+| 문서 | 질문 | 정답 (근거 조항) |
+|---|---|---|
+| `company-policy.txt` | 유연근무 신청은 매월 몇일까지 신청해야 하나요? 그리고 신규입사자의 재택근무 신청은 언제 부터 할 수 있나요? | 매월 **25일**까지 익월분 (제4조 ③) / 입사 후 **3개월** 경과 시점부터 (제5조 ②) |
+| `company-policy.txt` | 연차휴가는 사용일 며칠 전까지 신청해야 하나요? 그리고 재택근무자의 사무용 의자 구입비는 얼마까지 지원되나요? | 사용 예정일 **3일 전**까지 (제12조 ④) / **30만원** 한도 (제23조 ②) |
+| `sample-contract.pdf` | 무상 하자보증기간은 얼마인가요? 그리고 갑은 검수 요청을 받은 후 며칠 이내에 결과를 통보해야 하나요? | 최종검수 완료일로부터 **6개월** (제9조 1항) / 검수 요청일로부터 **10영업일 이내** (제5조 2항) |
+
+```text
+http://localhost:8080/api/rag/ask?q=연차휴가는 사용일 며칠 전까지 신청해야 하나요? 그리고 재택근무자의 사무용 의자 구입비는 얼마까지 지원되나요?
+http://localhost:8080/api/rag/ask-norag?q=연차휴가는 사용일 며칠 전까지 신청해야 하나요? 그리고 재택근무자의 사무용 의자 구입비는 얼마까지 지원되나요?
+
+http://localhost:8080/api/rag/ask?q=무상 하자보증기간은 얼마인가요? 그리고 갑은 검수 요청을 받은 후 며칠 이내에 결과를 통보해야 하나요?
+http://localhost:8080/api/rag/ask-norag?q=무상 하자보증기간은 얼마인가요? 그리고 갑은 검수 요청을 받은 후 며칠 이내에 결과를 통보해야 하나요?
+```
+
+**관찰 포인트**
+- `/ask` : 정답의 숫자를 그대로 답하는지
+- `/ask-norag` : "회사마다 다릅니다" 같은 일반론으로 답하거나, 그럴듯한 다른 숫자를 지어내는지 (환각)
+- PDF 질문은 `ingest-pdf`로 적재한 뒤에만 정답이 나옵니다. 오답이면 `/api/rag/search?q=하자보증&source=sample-contract.pdf`로 검색 결과부터 확인합니다.
 
 **적재는 한 번만 하면 됩니다.** 데이터가 DB에 남으므로 앱을 재시작해도 다시 적재할 필요가 없습니다.
 다시 적재하면 같은 문서의 기존 청크를 지우고 새로 저장합니다(중복 없음).

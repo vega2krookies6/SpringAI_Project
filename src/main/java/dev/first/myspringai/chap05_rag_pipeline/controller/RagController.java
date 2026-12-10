@@ -70,7 +70,13 @@ public class RagController {
 
     /**
      * RAG 질의응답 (QuestionAnswerAdvisor)
-     * 테스트: GET http://localhost:8080/api/rag/ask?q=연차는 며칠인가요?
+     * 테스트: GET
+     *  http://localhost:8080/api/rag/ask?q=연차는 며칠인가요?
+     *  http://localhost:8080/api/rag/ask?q=유연근무 신청은 매월 몇일까지 신청해야 하나요? 그리고 신규입사자의 재택근무 신청은 언제 부터 할 수 있나요?
+     *  http://localhost:8080/api/rag/ask?q=연차휴가는 사용일 며칠 전까지 신청해야 하나요? 그리고 재택근무자의 사무용 의자 구입비는 얼마까지 지원되나요?
+     *    (정답: 3일 전 — 제12조④ / 30만원 한도 — 제23조②, company-policy.txt)
+     *  http://localhost:8080/api/rag/ask?q=무상 하자보증기간은 얼마인가요? 그리고 갑은 검수 요청을 받은 후 며칠 이내에 결과를 통보해야 하나요?
+     *    (정답: 최종검수 완료일로부터 6개월 — 제9조1 / 10영업일 이내 — 제5조2, sample-contract.pdf)
      */
     @GetMapping("/ask")
     public Map<String, Object> ask(@RequestParam String q) {
@@ -79,7 +85,12 @@ public class RagController {
 
     /**
      * 비교용 — RAG 미적용
-     * 테스트: GET http://localhost:8080/api/rag/ask-norag?q=연차는 며칠인가요?
+     * 테스트:
+     * GET http://localhost:8080/api/rag/ask-norag?q=연차는 며칠인가요?
+     * http://localhost:8080/api/rag/ask-norag?q=유연근무 신청은 매월 몇일까지 신청해야 하나요? 그리고 신규입사자의 재택근무 신청은 언제 부터 할 수 있나요?
+     * http://localhost:8080/api/rag/ask-norag?q=연차휴가는 사용일 며칠 전까지 신청해야 하나요? 그리고 재택근무자의 사무용 의자 구입비는 얼마까지 지원되나요?
+     * http://localhost:8080/api/rag/ask-norag?q=무상 하자보증기간은 얼마인가요? 그리고 갑은 검수 요청을 받은 후 며칠 이내에 결과를 통보해야 하나요?
+     * (문서 고유의 숫자라 일반론으로 답하거나 다른 숫자를 지어낼 가능성이 크다)
      */
     @GetMapping("/ask-norag")
     public Map<String, Object> askWithoutRag(@RequestParam String q) {

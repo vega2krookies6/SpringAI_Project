@@ -20,15 +20,15 @@ public class PromptLabController {
     }
 
     /**
-     * 실습 — 같은 과제, 4개의 Prompt를 각 3회 실행.
-     * ⚠️ 기본 4버전 × 3회 = 12회 호출. 토큰 사용량에 유의.
+     * 실습 — 같은 과제, 4개의 Prompt를 각 2회 실행.
+     * ⚠️ 기본 4버전 × 2회 = 8회 호출. 토큰 사용량에 유의.
      * 테스트: GET http://localhost:8080/api/s03/lab/prompt-versions?runs=1   (4회 호출 — 먼저 동작 확인용)
-     *         GET http://localhost:8080/api/s03/lab/prompt-versions          (기본 runs=3 → 12회 호출)
+     *         GET http://localhost:8080/api/s03/lab/prompt-versions          (기본 runs=2 → 8회 호출)
      */
     @GetMapping("/prompt-versions")
     public PromptVersionResult promptVersions(
             @RequestParam(required = false) String article,
-            @RequestParam(defaultValue = "3") int runs) {
+            @RequestParam(defaultValue = "2") int runs) {
         return promptLabService.run(
                 article == null ? PromptQualityService.SAMPLE_ARTICLE : article, runs);
     }

@@ -65,7 +65,7 @@ public class MiniRagDemo {
         vectorStore.add(chunks);
         System.out.printf("      원본 %d건 -> 청크 %d건 적재 완료%n%n", docs.size(), chunks.size());
 
-        String question = "연차 휴가는 며칠이고 언제까지 사용해야 하나요?";
+        String question = "유연근무 신청은 매월 몇일까지 신청해야 하나요? 그리고 신규입사자의 재택근무 신청은 언제 부터 할 수 있나요?";
 
         // ---------- 2. 검색 ---------- (2·3단계는 S05에서 QuestionAnswerAdvisor가 대신 처리)
         System.out.println("[2/3] 유사도 검색 (LLM 호출 전 - 근거 확인)");
