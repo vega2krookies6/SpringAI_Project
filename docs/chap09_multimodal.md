@@ -63,15 +63,13 @@
 
 ## 4. 실습 순서
 
-> PowerShell에서는 `curl` 대신 **`curl.exe`** 를 씁니다. (`curl`은 PowerShell의 다른 명령어 별칭입니다.)
-
 | STEP | 요청 | 확인할 것 |
 |---|---|---|
 | 1. 이미지 생성 (S6) | `GET /api/image?prompt=노을 지는 바닷가의 등대, 수채화` | 응답의 `url`(`/images/xxxx.png`)을 브라우저로 열기. 생성에 수 초 이상 걸림 |
-| 2. 이미지 설명 (S7) | `curl.exe -F "file=@uploads/xxxx.png" http://localhost:8080/api/vision/describe` | STEP 1에서 만든 이미지를 Vision이 설명 |
-| 3. 영수증 추출 (S7) | `curl.exe -F "file=@samples/emart.png" http://localhost:8080/api/vision/receipt` | `storeName` · `date` · `totalAmount` · `items` 객체. 읽을 수 없는 항목은 `null` |
-| 4. TTS (S9) | `curl.exe -o speech.mp3 "http://localhost:8080/api/tts?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"` | `speech.mp3` 재생 ("안녕하세요") |
-| 5. STT (S8) | `curl.exe -F "file=@speech.mp3" http://localhost:8080/api/stt` | STEP 4의 음성이 다시 텍스트로 |
+| 2. 이미지 설명 (S7) | `curl -F "file=@uploads/xxxx.png" http://localhost:8080/api/vision/describe` | STEP 1에서 만든 이미지를 Vision이 설명 |
+| 3. 영수증 추출 (S7) | `curl -F "file=@samples/emart.png" http://localhost:8080/api/vision/receipt` | `storeName` · `date` · `totalAmount` · `items` 객체. 읽을 수 없는 항목은 `null` |
+| 4. TTS (S9) | `curl -o speech.mp3 "http://localhost:8080/api/tts?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"` | `speech.mp3` 재생 ("안녕하세요") |
+| 5. STT (S8) | `curl -F "file=@speech.mp3" http://localhost:8080/api/stt` | STEP 4의 음성이 다시 텍스트로 |
 
 - curl은 **프로젝트 루트에서** 실행합니다. 실습 입력 파일은 `samples/`에 있습니다.
 - STEP 3 정답 (`samples/emart.png`) — 응답과 비교해 보세요.

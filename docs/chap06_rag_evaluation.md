@@ -87,10 +87,10 @@
 | 5. 비교 | 통과율 · 근거 적중률 · 평균 토큰 · `failedIds` 비교 | Before/After 리포트 |
 
 ```powershell
-curl.exe -X POST "http://localhost:8080/api/tuning/ingest-all"
-curl.exe -X POST "http://localhost:8080/api/eval/run" -o before.json
+curl -X POST "http://localhost:8080/api/tuning/ingest-all"
+curl -X POST "http://localhost:8080/api/eval/run" -o before.json
 # application.properties 수정 → 앱 재시작
-curl.exe -X POST "http://localhost:8080/api/eval/run" -o after.json
+curl -X POST "http://localhost:8080/api/eval/run" -o after.json
 ```
 
 그 밖의 실험용 URL은 다음과 같습니다.

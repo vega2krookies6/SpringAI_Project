@@ -18,10 +18,10 @@ import java.util.Map;
 @Service
 public class KoreanPromptService {
 
-    private final PromptRunner runner;
+    private final PromptCaller caller;
 
-    public KoreanPromptService(PromptRunner runner) {
-        this.runner = runner;
+    public KoreanPromptService(PromptCaller caller) {
+        this.caller = caller;
     }
 
     /**
@@ -46,8 +46,8 @@ public class KoreanPromptService {
                 Task: %s
                 """.formatted(task);
 
-        var ko = runner.userWithTokens(korean);
-        var en = runner.userWithTokens(english);
+        var ko = caller.userWithTokens(korean);
+        var en = caller.userWithTokens(english);
 
         return new BeforeAfterResponse(
                 "S16 — 언어 조합 A/B (정답은 실험)",
@@ -72,8 +72,8 @@ public class KoreanPromptService {
                 고객센터 상담원. 존댓말. 추측 금지(모르면 모른다고). 3문장 이내.
                 """;
 
-        var v = runner.systemAndUserWithTokens(verbose, question);
-        var c = runner.systemAndUserWithTokens(compact, question);
+        var v = caller.systemAndUserWithTokens(verbose, question);
+        var c = caller.systemAndUserWithTokens(compact, question);
 
         return new BeforeAfterResponse(
                 "S16 — 시스템 프롬프트 다이어트 (길이 = 고정비)",
@@ -84,8 +84,8 @@ public class KoreanPromptService {
     /** 기본기 — 출력 언어 명시 유무 비교 */
     public Map<String, String> outputLanguage(String question) {
         Map<String, String> result = new LinkedHashMap<>();
-        result.put("언어 미지정", runner.user(question));
-        result.put("\"한국어로 답변\" 명시", runner.user(question + "\n한국어로 답변하세요."));
+        result.put("언어 미지정", caller.user(question));
+        result.put("\"한국어로 답변\" 명시", caller.user(question + "\n한국어로 답변하세요."));
         return result;
     }
 }

@@ -66,10 +66,10 @@
 
 ```powershell
 # POST — JSON 본문
-curl.exe -X POST "http://localhost:8080/api/ask" -H "Content-Type: application/json" -d "{\"question\": \"Spring AI는 무엇인가요?\"}"
+curl -X POST "http://localhost:8080/api/ask" -H "Content-Type: application/json" -d "{\"question\": \"Spring AI는 무엇인가요?\"}"
 
 # GET — 쿼리 파라미터 (한글은 --data-urlencode 로 인코딩)
-curl.exe -G "http://localhost:8080/api/ask" --data-urlencode "question=Spring AI는 무엇인가요?"
+curl -G "http://localhost:8080/api/ask" --data-urlencode "question=Spring AI는 무엇인가요?"
 ```
 
 ## 5. 같은 호출, 두 가지 API 스타일 — POST vs GET
@@ -104,4 +104,4 @@ public String askQuestionText(@RequestParam String question) { ... }
 
 - `ChatResponse`에는 텍스트 외에 토큰 사용량·종료 사유 같은 메타데이터도 들어 있습니다.
   실무에서는 대부분 `ChatClient`를 쓰지만, 메타데이터가 필요할 때 이 구조를 알아야 합니다.
-  (chap03의 `PromptRunner`가 `.chatResponse()`로 토큰 수를 꺼내는 방식이 이 원리입니다.)
+  (chap03의 `PromptCaller`가 `.chatResponse()`로 토큰 수를 꺼내는 방식이 이 원리입니다.)

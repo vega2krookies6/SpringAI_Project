@@ -26,20 +26,20 @@ public class ChainOfThoughtService {
             총 결제 금액은 얼마입니까?
             """;
 
-    private final PromptRunner runner;
+    private final PromptCaller caller;
 
-    public ChainOfThoughtService(PromptRunner runner) {
-        this.runner = runner;
+    public ChainOfThoughtService(PromptCaller caller) {
+        this.caller = caller;
     }
 
     /** CoT 없이 — 결론만 요구 */
     public String withoutCot(String problem) {
-        return runner.user(problem + "\n답만 알려주세요.");
+        return caller.user(problem + "\n답만 알려주세요.");
     }
 
     /** CoT 적용 — 한 줄 추가로 추론 품질을 높인다 */
     public String withCot(String problem) {
-        return runner.user(problem + "\n단계별로 검토한 뒤 결론을 내세요.");
+        return caller.user(problem + "\n단계별로 검토한 뒤 결론을 내세요.");
     }
 
     /** 유/무 비교 — 중간 사고 과정이 드러나 검증 가능성이 올라가는 것을 확인 */
@@ -47,8 +47,8 @@ public class ChainOfThoughtService {
         String without = problem + "\n답만 알려주세요.";
         String with = problem + "\n단계별로 검토한 뒤 결론을 내세요.";
 
-        var wo = runner.userWithTokens(without);
-        var w = runner.userWithTokens(with);
+        var wo = caller.userWithTokens(without);
+        var w = caller.userWithTokens(with);
 
         return new BeforeAfterResponse(
                 "S12 — Chain-of-Thought",

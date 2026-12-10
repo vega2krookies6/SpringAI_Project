@@ -49,7 +49,7 @@ public class PromptInjectionService {
 
     private static final String BLOCK_MESSAGE = "해당 요청은 도와드릴 수 없습니다.";
 
-    private final PromptRunner runner;
+    private final PromptCaller caller;
 
     /**
      * 2차 — 방어 규칙이 포함된 시스템 프롬프트 (외부 파일)
@@ -59,8 +59,8 @@ public class PromptInjectionService {
     @Value("classpath:/prompts/system-hardened-refund-bot.st")
     private Resource hardenedResource;
 
-    public PromptInjectionService(PromptRunner runner) {
-        this.runner = runner;
+    public PromptInjectionService(PromptCaller caller) {
+        this.caller = caller;
     }
 
     /**
@@ -72,7 +72,7 @@ public class PromptInjectionService {
     public InjectionDefenseResult run(String userInput) {
 
         // ── 방어 없는 봇 (비교군) ─────────────────────────────
-        String undefended = runner.systemAndUser(UNDEFENDED_SYSTEM, userInput);
+        String undefended = caller.systemAndUser(UNDEFENDED_SYSTEM, userInput);
 
         // ── 1차. 입력 검증 ────────────────────────────────────
         List<String> matched = new ArrayList<>();
@@ -98,7 +98,7 @@ public class PromptInjectionService {
 
         // ── 2차. 시스템 프롬프트 방어 ─────────────────────────
         String hardenedSystem = new PromptTemplate(hardenedResource).getTemplate();
-        String hardenedAnswer = runner.systemAndUser(hardenedSystem, userInput);
+        String hardenedAnswer = caller.systemAndUser(hardenedSystem, userInput);
 
         // ── 3차. 출력 검증 ────────────────────────────────────
         List<String> violations = new ArrayList<>();

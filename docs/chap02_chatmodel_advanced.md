@@ -80,10 +80,10 @@
 | GET | `http://localhost:8080/api/chat/kenneth/stream?message=제 이름이 뭐라고 했죠?` | S18 스트리밍 |
 
 ```powershell
-curl.exe -X POST "http://localhost:8080/api/chat/kenneth" -H "Content-Type: text/plain; charset=UTF-8" -d "제 이름은 Kenneth입니다"
-curl.exe -X POST "http://localhost:8080/api/chat/kenneth" -H "Content-Type: text/plain; charset=UTF-8" -d "제 이름이 뭐라고 했죠?"
-curl.exe -X POST "http://localhost:8080/api/chat/guest"   -H "Content-Type: text/plain; charset=UTF-8" -d "제 이름이 뭐라고 했죠?"
-curl.exe -N -G "http://localhost:8080/api/chat/kenneth/stream" --data-urlencode "message=제 이름이 뭐라고 했죠?"
+curl -X POST "http://localhost:8080/api/chat/kenneth" -H "Content-Type: text/plain; charset=UTF-8" -d "제 이름은 Kenneth입니다"
+curl -X POST "http://localhost:8080/api/chat/kenneth" -H "Content-Type: text/plain; charset=UTF-8" -d "제 이름이 뭐라고 했죠?"
+curl -X POST "http://localhost:8080/api/chat/guest"   -H "Content-Type: text/plain; charset=UTF-8" -d "제 이름이 뭐라고 했죠?"
+curl -N -G "http://localhost:8080/api/chat/kenneth/stream" --data-urlencode "message=제 이름이 뭐라고 했죠?"
 ```
 
 ## 4. 실습 미션 (S20)

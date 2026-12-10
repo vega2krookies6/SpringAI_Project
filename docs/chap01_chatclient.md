@@ -64,7 +64,7 @@
 
 스트리밍은 브라우저로 열거나 curl의 `-N`(버퍼링 끔) 옵션으로 확인합니다.
 ```powershell
-curl.exe -N -G "http://localhost:8080/api/stream" --data-urlencode "question=Spring AI의 장점을 알려줘"
+curl -N -G "http://localhost:8080/api/stream" --data-urlencode "question=Spring AI의 장점을 알려줘"
 ```
 
 **화면으로 확인 — `http://localhost:8080/chat-stream.html`**

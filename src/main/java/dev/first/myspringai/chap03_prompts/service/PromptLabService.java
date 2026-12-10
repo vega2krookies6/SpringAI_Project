@@ -21,10 +21,10 @@ import java.util.List;
 @Service
 public class PromptLabService {
 
-    private final PromptRunner runner;
+    private final PromptCaller caller;
 
-    public PromptLabService(PromptRunner runner) {
-        this.runner = runner;
+    public PromptLabService(PromptCaller caller) {
+        this.caller = caller;
     }
 
     public PromptVersionResult run(String article, int runsPerVersion) {
@@ -43,7 +43,7 @@ public class PromptLabService {
         List<String> answers = new ArrayList<>();
         List<Integer> lengths = new ArrayList<>();
         for (int i = 0; i < runs; i++) {
-            String answer = runner.user(prompt);
+            String answer = caller.user(prompt);
             answers.add(answer);
             lengths.add(answer.length());
         }

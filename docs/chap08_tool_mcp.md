@@ -78,7 +78,7 @@
 
 브라우저에서는 한글을 그대로 입력해도 됩니다. curl은 URL 인코딩이 필요합니다.
 ```powershell
-curl.exe "http://localhost:8080/api/tool/ask?q=%EC%84%9C%EC%9A%B8%20%EB%82%A0%EC%94%A8%20%EC%96%B4%EB%95%8C%3F"
+curl "http://localhost:8080/api/tool/ask?q=%EC%84%9C%EC%9A%B8%20%EB%82%A0%EC%94%A8%20%EC%96%B4%EB%95%8C%3F"
 ```
 
 ## 5. Part 2 — MCP 실습 (S11 · S12)

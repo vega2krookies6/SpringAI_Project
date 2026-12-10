@@ -96,8 +96,8 @@ expert.review-required-score=50
 | 3. 근거 검증 | — | 응답의 `evidences` · `evidenceVerified` · `warnings` | 인용문이 `cloud-instances.txt` 원문과 일치하는지 |
 
 ```powershell
-curl.exe -X POST "http://localhost:8080/api/expert/ingest"
-curl.exe -X POST "http://localhost:8080/api/expert/recommend" -H "Content-Type: application/json; charset=UTF-8" -d "{\"vcpu\": 4, \"memGb\": 8, \"budget\": 100, \"workload\": \"일반 웹 애플리케이션 서버\"}"
+curl -X POST "http://localhost:8080/api/expert/ingest"
+curl -X POST "http://localhost:8080/api/expert/recommend" -H "Content-Type: application/json; charset=UTF-8" -d "{\"vcpu\": 4, \"memGb\": 8, \"budget\": 100, \"workload\": \"일반 웹 애플리케이션 서버\"}"
 ```
 
 **비교 실험**

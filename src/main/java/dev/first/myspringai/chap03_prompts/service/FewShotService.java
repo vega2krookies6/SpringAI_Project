@@ -18,7 +18,7 @@ import java.util.Map;
 @Service
 public class FewShotService {
 
-    private final PromptRunner runner;
+    private final PromptCaller caller;
 
     /**
      * Few-shot 예시가 포함된 감성 분류 프롬프트
@@ -28,19 +28,19 @@ public class FewShotService {
     @Value("classpath:/prompts/few-shot-sentiment.st")
     private Resource fewShotResource;
 
-    public FewShotService(PromptRunner runner) {
-        this.runner = runner;
+    public FewShotService(PromptCaller caller) {
+        this.caller = caller;
     }
 
     /** Zero-shot — 지시만으로 수행 */
     public String zeroShot(String review) {
-        return runner.user("다음 리뷰의 감성을 분류하세요.\n\n리뷰: " + review);
+        return caller.user("다음 리뷰의 감성을 분류하세요.\n\n리뷰: " + review);
     }
 
     /** Few-shot — 예시 2개로 출력 형식을 고정 (슬라이드 프롬프트 그대로) */
     public String fewShot(String review) {
         String prompt = new PromptTemplate(fewShotResource).render(Map.of("review", review));
-        return runner.user(prompt);
+        return caller.user(prompt);
     }
 
     /** 두 방식을 나란히 — 출력이 예시의 형식에 수렴하는 것을 확인 */
@@ -48,8 +48,8 @@ public class FewShotService {
         String zeroPrompt = "다음 리뷰의 감성을 분류하세요.\n\n리뷰: " + review;
         String fewPrompt = new PromptTemplate(fewShotResource).render(Map.of("review", review));
 
-        var z = runner.userWithTokens(zeroPrompt);
-        var f = runner.userWithTokens(fewPrompt);
+        var z = caller.userWithTokens(zeroPrompt);
+        var f = caller.userWithTokens(fewPrompt);
 
         return new BeforeAfterResponse(
                 "S10·S11 — Zero-shot vs Few-shot (감성 분류)",

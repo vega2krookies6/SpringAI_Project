@@ -101,9 +101,9 @@ S5 실습 아키텍처의 두 흐름(적재 / 질의)에 맞춰 패키지를 분
 | 비교 | GET | `http://localhost:8080/api/rag/ask-norag?q=연차는 며칠인가요?` | 일반론 · 환각과의 차이 |
 
 ```powershell
-curl.exe -X POST "http://localhost:8080/api/rag/ingest"
-curl.exe -G "http://localhost:8080/api/rag/search" --data-urlencode "q=연차"
-curl.exe -G "http://localhost:8080/api/rag/ask" --data-urlencode "q=연차는 며칠인가요?"
+curl -X POST "http://localhost:8080/api/rag/ingest"
+curl -G "http://localhost:8080/api/rag/search" --data-urlencode "q=연차"
+curl -G "http://localhost:8080/api/rag/ask" --data-urlencode "q=연차는 며칠인가요?"
 ```
 
 **적재는 한 번만 하면 됩니다.** 데이터가 DB에 남으므로 앱을 재시작해도 다시 적재할 필요가 없습니다.

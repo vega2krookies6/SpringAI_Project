@@ -11,13 +11,13 @@ import org.springframework.stereotype.Component;
  * 호출마다 토큰 사용량을 로그로 남긴다 — S16의 "시스템 프롬프트 길이 = 고정비"를 수치로 확인하기 위함.
  */
 @Component
-public class PromptRunner {
+public class PromptCaller {
 
-    private static final Logger log = LoggerFactory.getLogger(PromptRunner.class);
+    private static final Logger log = LoggerFactory.getLogger(PromptCaller.class);
 
     private final ChatClient chatClient;
 
-    public PromptRunner(ChatClient.Builder builder) {
+    public PromptCaller(ChatClient.Builder builder) {
         // defaultSystem을 지정하지 않는다 — 시스템 프롬프트의 유무·내용 차이가 이 섹션의 실습 대상이기 때문.
         this.chatClient = builder.build();
     }

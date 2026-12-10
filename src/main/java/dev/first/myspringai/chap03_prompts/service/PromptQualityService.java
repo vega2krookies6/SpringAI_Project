@@ -14,7 +14,7 @@ import java.util.Map;
 @Service
 public class PromptQualityService {
 
-    /** 슬라이드에서 사용하는 예시 기사 (수강생이 다른 기사로 바꿔 실험) */
+    /** 슬라이드에서 사용하는 예시 기사 (다른 기사로 바꿔 실험해 보기) */
     public static final String SAMPLE_ARTICLE = """
             한국은행이 기준금리를 연 3.00%로 동결했다. 3회 연속 동결이다.
             금융통화위원회는 물가 상승률이 목표치에 근접했으나 가계부채 증가세와
@@ -23,7 +23,7 @@ public class PromptQualityService {
             "인하 시점을 예단하기 이르다"고 말했다. 이날 코스피는 0.4% 상승 마감했다.
             """;
 
-    private final PromptRunner runner;
+    private final PromptCaller caller;
 
     /**
      * S7 4요소 시스템 프롬프트 — 외부 파일로 관리
@@ -33,8 +33,8 @@ public class PromptQualityService {
     @Value("classpath:/prompts/system-customer-center.st")
     private Resource customerCenterResource;
 
-    public PromptQualityService(PromptRunner runner) {
-        this.runner = runner;
+    public PromptQualityService(PromptCaller caller) {
+        this.caller = caller;
     }
 
     /**
@@ -54,8 +54,8 @@ public class PromptQualityService {
                 %s
                 """.formatted(article);
 
-        var b = runner.userWithTokens(before);
-        var a = runner.userWithTokens(after);
+        var b = caller.userWithTokens(before);
+        var a = caller.userWithTokens(after);
 
         return new BeforeAfterResponse(
                 "S5 — 프롬프트가 품질을 결정",
@@ -68,7 +68,7 @@ public class PromptQualityService {
      * 슬라이드 코드 그대로: system("당신은 Spring 전문가입니다. 코드 예시와 함께 한국어로 답하세요.")
      */
     public String roleSeparated(String question) {
-        return runner.client().prompt()
+        return caller.client().prompt()
                 .system("당신은 Spring 전문가입니다. 코드 예시와 함께 한국어로 답하세요.")
                 .user(question)   // 사용자 입력은 user 채널로만
                 .call().content();
@@ -81,10 +81,10 @@ public class PromptQualityService {
     public BeforeAfterResponse roleSeparationAntiPattern(String question) {
         // ❌ 안티패턴: 사용자 입력을 시스템 메시지에 이어 붙임
         String mixed = "당신은 Spring 전문가입니다. 코드 예시와 함께 한국어로 답하세요.\n" + question;
-        var bad = runner.userWithTokens(mixed);
+        var bad = caller.userWithTokens(mixed);
 
         // ✅ 정상: 채널 분리
-        var good = runner.systemAndUserWithTokens(
+        var good = caller.systemAndUserWithTokens(
                 "당신은 Spring 전문가입니다. 코드 예시와 함께 한국어로 답하세요.", question);
 
         return new BeforeAfterResponse(
@@ -101,6 +101,6 @@ public class PromptQualityService {
     public String customerCenterBot(String company, String question) {
         PromptTemplate template = new PromptTemplate(customerCenterResource);
         String systemText = template.render(Map.of("company", company));
-        return runner.systemAndUser(systemText, question);
+        return caller.systemAndUser(systemText, question);
     }
 }
