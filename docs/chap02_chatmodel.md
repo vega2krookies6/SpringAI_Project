@@ -41,8 +41,8 @@
 | `ModelInfoController` | `@RestController` | 주입된 `ChatModel` 구현 클래스와 모델명 확인 |
 | `QuestionController` | `@RestController` | 질문을 받아 `QuestionService`에 위임 (POST JSON · GET 텍스트) |
 | `QuestionService` | `@Service` | `ChatModel`로 직접 호출: `Prompt` 생성 → `call()` → `ChatResponse`에서 텍스트 추출 |
-| `models/Question` | record | 요청 본문 `{"question": "..."}` |
-| `models/Answer` | record | 응답 본문 `{"answer": "..."}` |
+| `dto/Question` | record | 요청 본문 `{"question": "..."}` |
+| `dto/Answer` | record | 응답 본문 `{"answer": "..."}` |
 
 ## 3. 파악 순서
 

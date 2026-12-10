@@ -1,7 +1,7 @@
 package dev.first.myspringai.chap07_rag_expert.controller;
 
-import dev.first.myspringai.chap07_rag_expert.domain.ExpertResponse;
-import dev.first.myspringai.chap07_rag_expert.domain.Requirement;
+import dev.first.myspringai.chap07_rag_expert.dto.ExpertResponse;
+import dev.first.myspringai.chap07_rag_expert.dto.Requirement;
 import dev.first.myspringai.chap07_rag_expert.service.AiExpertService;
 import dev.first.myspringai.chap07_rag_expert.service.ExpertIngestionService;
 import org.springframework.http.HttpStatus;

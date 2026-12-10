@@ -1,7 +1,7 @@
 package dev.first.myspringai.chap02_chatmodel_advanced.service;
 
-import dev.first.myspringai.chap02_chatmodel_advanced.models.Movie;
-import dev.first.myspringai.chap02_chatmodel_advanced.models.ReviewAnalysis;
+import dev.first.myspringai.chap02_chatmodel_advanced.dto.Movie;
+import dev.first.myspringai.chap02_chatmodel_advanced.dto.ReviewAnalysis;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.converter.BeanOutputConverter;

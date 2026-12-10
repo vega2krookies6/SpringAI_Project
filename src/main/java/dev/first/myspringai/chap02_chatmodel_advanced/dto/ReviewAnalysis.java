@@ -1,4 +1,4 @@
-package dev.first.myspringai.chap02_chatmodel_advanced.models;
+package dev.first.myspringai.chap02_chatmodel_advanced.dto;
 
 public record ReviewAnalysis(
         Genre genre,              // 리뷰로 추정한 장르

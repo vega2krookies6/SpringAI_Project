@@ -45,9 +45,9 @@
 | `service` | `ExpertIngestionService` | S10 STEP 1 | 문서를 빈 줄 기준 블록으로 적재 (`collection = "expert"`) |
 | `service` | `AiExpertService` | S5·S8·S10 | 검색 → 구조화 판정 → 근거 검증 → HITL 라우팅 |
 | `service` | `EvidenceVerifier` | S10 STEP 3 | LLM이 낸 인용문·출처가 실제 검색 문서에 있는지 확인 |
-| `domain` | `Requirement` | S7 | 입력: vcpu · memGb · budget · workload |
-| `domain` | `Recommendation` · `Evidence` | S6 | LLM 판정 레코드 (`entity()` 매핑 대상) |
-| `domain` | `ExpertResponse` | S10 | API 응답: 판정 + 검증 결과 + 라우팅 |
+| `dto` | `Requirement` | S7 | 입력: vcpu · memGb · budget · workload |
+| `dto` | `Recommendation` · `Evidence` | S6 | LLM 판정 레코드 (`entity()` 매핑 대상) |
+| `dto` | `ExpertResponse` | S10 | API 응답: 판정 + 검증 결과 + 라우팅 |
 
 ## 3. 파악 순서
 

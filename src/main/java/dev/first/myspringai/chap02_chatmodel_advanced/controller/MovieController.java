@@ -1,7 +1,7 @@
-package dev.first.myspringai.chap02_chatmodel_advanced;
+package dev.first.myspringai.chap02_chatmodel_advanced.controller;
 
-import dev.first.myspringai.chap02_chatmodel_advanced.models.Movie;
-import dev.first.myspringai.chap02_chatmodel_advanced.models.ReviewAnalysis;
+import dev.first.myspringai.chap02_chatmodel_advanced.dto.Movie;
+import dev.first.myspringai.chap02_chatmodel_advanced.dto.ReviewAnalysis;
 import dev.first.myspringai.chap02_chatmodel_advanced.service.MovieService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

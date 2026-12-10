@@ -1,7 +1,7 @@
 package dev.first.myspringai.chap02_chatmodel;
 
-import dev.first.myspringai.chap02_chatmodel.models.Answer;
-import dev.first.myspringai.chap02_chatmodel.models.Question;
+import dev.first.myspringai.chap02_chatmodel.dto.Answer;
+import dev.first.myspringai.chap02_chatmodel.dto.Question;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

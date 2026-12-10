@@ -1,4 +1,4 @@
-package dev.first.myspringai.chap02_chatmodel_advanced;
+package dev.first.myspringai.chap02_chatmodel_advanced.controller;
 
 import dev.first.myspringai.chap02_chatmodel_advanced.service.MemoryChatService;
 import org.springframework.http.MediaType;

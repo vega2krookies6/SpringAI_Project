@@ -37,8 +37,8 @@
 |---|---|
 | `MovieController` | `/api/movies/*` 엔드포인트 |
 | `service/MovieService` | `entity()`로 LLM 응답을 Java 타입에 매핑. JSON 함정과 대응 방법 비교 |
-| `models/Movie` | 응답 구조를 정의한 record `(title, year, director)` |
-| `models/ReviewAnalysis`, `models/Genre` | 리뷰 분석용 (보충 예제) |
+| `dto/Movie` | 응답 구조를 정의한 record `(title, year, director)` |
+| `dto/ReviewAnalysis`, `dto/Genre` | 리뷰 분석용 (보충 예제) |
 
 ### 대화 기억 · 스트리밍 (S13~S20)
 

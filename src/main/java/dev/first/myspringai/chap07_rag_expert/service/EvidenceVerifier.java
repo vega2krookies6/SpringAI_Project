@@ -1,6 +1,6 @@
 package dev.first.myspringai.chap07_rag_expert.service;
 
-import dev.first.myspringai.chap07_rag_expert.domain.Evidence;
+import dev.first.myspringai.chap07_rag_expert.dto.Evidence;
 import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Component;
 

@@ -1,4 +1,4 @@
-package dev.first.myspringai.chap02_chatmodel_advanced.models;
+package dev.first.myspringai.chap02_chatmodel_advanced.dto;
 
 public enum Genre {
     DRAMA("인물과 관계 중심의 드라마"),

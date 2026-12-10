@@ -1,8 +1,8 @@
 package dev.first.myspringai.chap07_rag_expert.service;
 
-import dev.first.myspringai.chap07_rag_expert.domain.ExpertResponse;
-import dev.first.myspringai.chap07_rag_expert.domain.Recommendation;
-import dev.first.myspringai.chap07_rag_expert.domain.Requirement;
+import dev.first.myspringai.chap07_rag_expert.dto.ExpertResponse;
+import dev.first.myspringai.chap07_rag_expert.dto.Recommendation;
+import dev.first.myspringai.chap07_rag_expert.dto.Requirement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;

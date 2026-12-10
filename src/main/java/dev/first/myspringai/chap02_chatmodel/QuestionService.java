@@ -1,7 +1,7 @@
 package dev.first.myspringai.chap02_chatmodel;
 
-import dev.first.myspringai.chap02_chatmodel.models.Answer;
-import dev.first.myspringai.chap02_chatmodel.models.Question;
+import dev.first.myspringai.chap02_chatmodel.dto.Answer;
+import dev.first.myspringai.chap02_chatmodel.dto.Question;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;

@@ -1,4 +1,4 @@
-package dev.first.myspringai.chap07_rag_expert.domain;
+package dev.first.myspringai.chap07_rag_expert.dto;
 
 import java.util.List;
 

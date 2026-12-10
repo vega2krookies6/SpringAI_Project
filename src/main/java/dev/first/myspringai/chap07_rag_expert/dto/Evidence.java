@@ -1,4 +1,4 @@
-package dev.first.myspringai.chap07_rag_expert.domain;
+package dev.first.myspringai.chap07_rag_expert.dto;
 
 /**
  * 판단의 근거가 된 문서와 인용문
