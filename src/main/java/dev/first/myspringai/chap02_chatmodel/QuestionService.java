@@ -15,13 +15,13 @@ import org.springframework.stereotype.Service;
  * Prompt를 직접 만들어 call(Prompt)로 호출하고, ChatResponse에서 텍스트를 직접 꺼낸다.
  */
 @Service
-public class OpenAIService {
+public class QuestionService {
     private final ChatModel chatModel;
 
     @Value("${spring.ai.openai.chat.model:기본값 사용}")
     private String modelName;
 
-    public OpenAIService(ChatModel chatModel) {
+    public QuestionService(ChatModel chatModel) {
         this.chatModel = chatModel;
     }
 
