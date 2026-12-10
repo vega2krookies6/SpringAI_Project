@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스트리밍 채팅</title>
+<!--
+  chap01_chatclient — S23 스트리밍 처리 실습 페이지
+  주소: http://localhost:8080/chat-stream.html  (src/main/resources/static 은 Spring Boot 가 자동으로 제공)
+
+  호출 API
+   - 스트리밍 : GET /api/stream?question=...   (ChatController.stream, text/event-stream)
+   - 비교용   : GET /api/chat?message=...      (ChatController.generate, 전체 응답을 한 번에 반환)
+-->
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1f2328; --muted: #656d76;
+    --border: #d0d7de; --accent: #0969da; --accent-text: #ffffff;
+    --danger: #cf222e; --ok: #1a7f37; --code-bg: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --panel: #161b22; --text: #e6edf3; --muted: #8d96a0;
+      --border: #30363d; --accent: #2f81f7; --accent-text: #ffffff;
+      --danger: #f85149; --ok: #3fb950; --code-bg: #1f242c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; line-height: 1.6;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; }
+  input[type=text] {
+    flex: 1 1 320px; min-width: 0; padding: 10px 12px; font-size: 1rem;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--text);
+  }
+  button {
+    padding: 10px 16px; font-size: .95rem; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .panel {
+    margin-top: 16px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .panel h2 { font-size: .95rem; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+  .answer { white-space: pre-wrap; word-break: break-word; min-height: 3em; }
+  .cursor::after { content: "▍"; animation: blink 1s steps(1) infinite; color: var(--accent); }
+  @keyframes blink { 50% { opacity: 0; } }
+  .stats { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: .85rem; color: var(--muted); }
+  .stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .status { margin-top: 12px; font-size: .9rem; color: var(--muted); }
+  .status.error { color: var(--danger); }
+  .status.done { color: var(--ok); }
+  details { margin-top: 16px; font-size: .85rem; color: var(--muted); }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>스트리밍 채팅 (S23)</h1>
+  <p class="sub"><code>call()</code>은 답변이 끝나야 한 번에 보이고, <code>stream()</code>은 생성되는 대로 조각(토큰)이 도착합니다.</p>
+
+  <form id="form">
+    <input id="question" type="text" value="Spring AI의 장점을 알려줘" placeholder="질문을 입력하세요" required>
+    <button id="btnStream" class="primary" type="submit">스트리밍 질문</button>
+    <button id="btnStop" type="button" disabled>중지</button>
+    <button id="btnCall" type="button" title="비교용: /api/chat (call)">일반 호출과 비교</button>
+  </form>
+
+  <section class="panel">
+    <h2>stream() 응답 — /api/stream</h2>
+    <div id="streamAnswer" class="answer"></div>
+    <div class="stats">
+      <span>첫 조각 도착 <b id="firstMs">-</b></span>
+      <span>전체 완료 <b id="totalMs">-</b></span>
+      <span>받은 조각 <b id="chunks">0</b>개</span>
+    </div>
+  </section>
+
+  <section class="panel" id="callPanel" hidden>
+    <h2>call() 응답 — /api/chat (비교용)</h2>
+    <div id="callAnswer" class="answer"></div>
+    <div class="stats"><span>응답 도착 <b id="callMs">-</b></span></div>
+  </section>
+
+  <div id="status" class="status"></div>
+
+  <details>
+    <summary>동작 원리</summary>
+    <p>서버는 <code>text/event-stream</code>(SSE)으로 <code>data:조각</code> 줄을 이어서 보냅니다.
+      이 페이지는 <code>fetch()</code>로 응답 본문을 읽으면서 <code>data:</code> 줄을 직접 해석합니다.</p>
+    <p><code>EventSource</code>를 쓰지 않는 이유: ① 스트림이 끝나면 자동 재연결해 같은 질문을 다시 보내고(비용 발생),
+      ② <code>data:</code> 뒤의 공백 1칸을 지워 한국어 띄어쓰기가 붙어 버리기 때문입니다.</p>
+  </details>
+</main>
+
+<script>
+  "use strict";
+
+  /** API 경로 (ChatController) */
+  const STREAM_URL = "/api/stream";
+  const CALL_URL = "/api/chat";
+
+  const $ = (id) => document.getElementById(id);
+  const form = $("form"), input = $("question");
+  const btnStream = $("btnStream"), btnStop = $("btnStop"), btnCall = $("btnCall");
+  const streamAnswer = $("streamAnswer"), statusEl = $("status");
+
+  /** 진행 중인 스트림을 중단하기 위한 컨트롤러 */
+  let controller = null;
+
+  function setStatus(text, kind = "") {
+    statusEl.textContent = text;
+    statusEl.className = "status " + kind;
+  }
+
+  function setStreaming(on) {
+    btnStream.disabled = on;
+    btnCall.disabled = on;
+    btnStop.disabled = !on;
+    streamAnswer.classList.toggle("cursor", on);
+  }
+
+  const elapsed = (start) => `${((performance.now() - start) / 1000).toFixed(2)}초`;
+
+  /**
+   * SSE 이벤트 하나(빈 줄로 구분된 블록)에서 data 값을 꺼낸다.
+   * 여러 data: 줄은 줄바꿈으로 잇는다 (토큰 안의 줄바꿈은 서버가 data: 줄을 나눠 보낸다).
+   * "data:" 뒤 공백은 지우지 않는다 — Spring 은 "data:" 바로 뒤에 토큰을 붙이므로 공백도 토큰의 일부다.
+   */
+  function parseEvent(block) {
+    const lines = block.split(/\r?\n/).filter((l) => l.startsWith("data:"));
+    if (lines.length === 0) return null;
+    return lines.map((l) => l.slice(5)).join("\n");
+  }
+
+  /** /api/stream 을 호출하고 도착하는 조각을 화면에 이어 붙인다. */
+  async function streamQuestion(question) {
+    controller = new AbortController();
+    streamAnswer.textContent = "";
+    $("firstMs").textContent = "-";
+    $("totalMs").textContent = "-";
+    $("chunks").textContent = "0";
+    setStreaming(true);
+    setStatus("응답을 기다리는 중…");
+
+    const start = performance.now();
+    let chunks = 0;
+
+    try {
+      const res = await fetch(`${STREAM_URL}?question=${encodeURIComponent(question)}`, {
+        headers: { Accept: "text/event-stream" },
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        // 이벤트는 빈 줄(\n\n)로 구분된다. 마지막 미완성 조각은 버퍼에 남긴다.
+        const events = buffer.split(/\r?\n\r?\n/);
+        buffer = events.pop();
+
+        for (const block of events) {
+          const data = parseEvent(block);
+          if (data === null) continue;
+          if (chunks === 0) {
+            $("firstMs").textContent = elapsed(start);
+            setStatus("수신 중…");
+          }
+          chunks++;
+          streamAnswer.textContent += data;
+          $("chunks").textContent = String(chunks);
+        }
+      }
+
+      const tail = parseEvent(buffer);
+      if (tail !== null) {
+        streamAnswer.textContent += tail;
+        $("chunks").textContent = String(++chunks);
+      }
+      $("totalMs").textContent = elapsed(start);
+      setStatus("완료", "done");
+    } catch (err) {
+      if (err.name === "AbortError") {
+        setStatus("사용자가 중지했습니다. (서버 쪽 스트림도 연결 종료로 취소됩니다)");
+      } else {
+        setStatus(`오류: ${err.message} — 앱이 실행 중인지, OPENAI_API_KEY 가 등록되어 있는지 확인하세요.`, "error");
+      }
+    } finally {
+      setStreaming(false);
+      controller = null;
+    }
+  }
+
+  /** 비교용: /api/chat (call) — 답변 전체가 완성된 뒤 한 번에 도착한다. */
+  async function callQuestion(question) {
+    $("callPanel").hidden = false;
+    $("callAnswer").textContent = "";
+    $("callMs").textContent = "기다리는 중…";
+    btnCall.disabled = true;
+    btnStream.disabled = true;
+    const start = performance.now();
+    try {
+      const res = await fetch(`${CALL_URL}?message=${encodeURIComponent(question)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      $("callAnswer").textContent = await res.text();
+      $("callMs").textContent = elapsed(start);
+    } catch (err) {
+      $("callMs").textContent = "-";
+      setStatus(`오류: ${err.message}`, "error");
+    } finally {
+      btnCall.disabled = false;
+      btnStream.disabled = false;
+    }
+  }
+
+  /** 입력 검증: 빈 질문은 서버를 호출하지 않는다. */
+  function readQuestion() {
+    const q = input.value.trim();
+    if (!q) {
+      setStatus("질문을 입력하세요.", "error");
+      input.focus();
+      return null;
+    }
+    return q;
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = readQuestion();
+    if (q) streamQuestion(q);
+  });
+  btnStop.addEventListener("click", () => controller?.abort());
+  btnCall.addEventListener("click", () => {
+    const q = readQuestion();
+    if (q) callQuestion(q);
+  });
+</script>
+</body>
+</html>

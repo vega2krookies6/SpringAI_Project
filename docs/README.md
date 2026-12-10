@@ -58,6 +58,7 @@ MySpringAIProject/
     ├── java/dev/first/myspringai/  chap01 ~ chap09 패키지
     └── resources/
         ├── application.properties  전 장 공통 설정
+        ├── static/chat-stream.html chap01     스트리밍 확인 페이지
         ├── prompts/*.st            chap03     프롬프트 템플릿 4개
         ├── docs/
         │   ├── company-policy.txt  chap04~06  가상의 사내 인사규정

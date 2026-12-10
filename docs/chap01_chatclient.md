@@ -19,6 +19,7 @@
 | 경로 | 용도 |
 |---|---|
 | `src/main/resources/application.properties` | `spring.ai.openai.api-key=${OPENAI_API_KEY}`, `spring.ai.openai.chat.model`, `spring.ai.openai.chat.temperature` |
+| `src/main/resources/static/chat-stream.html` | 스트리밍(`/api/stream`) 확인용 웹 페이지 — `http://localhost:8080/chat-stream.html` |
 
 **외부 준비**
 - 환경 변수 `OPENAI_API_KEY`
@@ -65,6 +66,11 @@
 ```powershell
 curl.exe -N -G "http://localhost:8080/api/stream" --data-urlencode "question=Spring AI의 장점을 알려줘"
 ```
+
+**화면으로 확인 — `http://localhost:8080/chat-stream.html`**
+- 질문을 입력하고 **스트리밍 질문**을 누르면 답변이 조각 단위로 이어 붙습니다. "첫 조각 도착"과 "전체 완료" 시간이 표시됩니다.
+- **일반 호출과 비교**를 누르면 같은 질문을 `/api/chat`(`call()`)로 보내, 전체 답변이 한 번에 도착하는 것과 비교할 수 있습니다. 이때 LLM 호출이 1회 더 발생합니다.
+- 파일 위치: `src/main/resources/static/chat-stream.html` (`static/` 아래 파일은 Spring Boot가 자동으로 제공)
 
 ## 4. 관찰 포인트
 

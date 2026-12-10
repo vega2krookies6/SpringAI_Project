@@ -72,6 +72,7 @@ public class ChatController {
      * S23 — SSE 스트리밍 응답 (call() 대신 stream(), 한국어 고정)
      * 테스트: GET http://localhost:8080/api/stream?question=Spring AI의 장점을 알려줘
      * curl : curl.exe -N -G "http://localhost:8080/api/stream" --data-urlencode "question=Spring AI의 장점을 알려줘"
+     * 화면 : http://localhost:8080/chat-stream.html (src/main/resources/static/chat-stream.html — call() 과 비교 가능)
      */
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> stream(@RequestParam String question) {
