@@ -27,6 +27,11 @@ public class KoreanPromptService {
     /**
      * 언어 조합 A/B — 같은 과제를 한국어 지시 vs 영어 지시(+한국어 답변)로 실행.
      * 토큰 수까지 함께 반환하므로 품질과 비용을 동시에 비교할 수 있다.
+     * 결론
+     * 1. 한국어로 답을 받아야 하면 "한국어로 답변"을 반드시 명시합니다. 이것이 기본입니다.
+     * 2. 영어 지시는 토큰을 아낄 수 있지만 품질이 떨어질 수 있습니다. 그래서 직접 비교해 보고 정해야 합니다.
+     * 3. 판단 기준은 토큰 수가 아니라 "같은 품질에서의 비용"입니다. 품질이 떨어지면 토큰을 아껴도 의미가 없습니다.
+     * 4. 한 번의 결과로 판단하지 않습니다. 응답이 매번 달라지므로 여러 번, 여러 과제로 비교해야 합니다.
      */
     public BeforeAfterResponse languageAbTest(String task) {
         String korean = """
@@ -58,6 +63,7 @@ public class KoreanPromptService {
     /**
      * 시스템 프롬프트 다이어트 — 같은 규칙을 장황하게 vs 압축해서.
      * "시스템 프롬프트는 매 요청 반복 전송 = 고정비"를 프롬프트 토큰 수로 확인한다.
+     * 압축은 하되, 규칙 목록을 체크리스트로 만들어 하나도 빠지지 않았는지 확인하고, 압축 전후 응답을 비교한 뒤 변경해야 합니다.
      */
     public BeforeAfterResponse systemPromptDiet(String question) {
         String verbose = """

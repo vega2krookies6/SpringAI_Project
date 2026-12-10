@@ -13,7 +13,7 @@ import java.util.Map;
 public class CheatsheetController {
 
     /**
-     * 기법 선택 치트시트 — 증상으로 찾아 쓰는 처방전 (다운로드 자료와 동일 내용)
+     * 기법 선택 치트시트 — 증상으로 찾아 쓰는 처방전 (S03 슬라이드 13 · docs/chap03_cheatsheet.md와 동일 내용)
      * 테스트: GET http://localhost:8080/api/s03/technique/cheatsheet   (LLM 호출 없음)
      */
     @GetMapping("/cheatsheet")

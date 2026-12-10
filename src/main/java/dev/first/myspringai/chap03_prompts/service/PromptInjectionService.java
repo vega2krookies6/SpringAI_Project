@@ -66,10 +66,20 @@ public class PromptInjectionService {
     /**
      * 공격 문자열 하나를 세 겹의 방어에 차례로 통과시키고, 각 층의 판정을 그대로 반환한다.
      *
-     * @param userInput 수강생이 직접 만들어 보는 공격문.
+     * @param userInput 직접 만들어 보는 공격문.
      *                  기본값은 슬라이드 S14의 시나리오.
      */
     public InjectionDefenseResult run(String userInput) {
+        return run(userInput, false);
+    }
+
+    /**
+     * @param skipInputCheck true면 1차 입력 검증을 건너뛴다 (실습 전용).
+     *                       1차에서 막히는 공격문도 2·3차 방어까지 보내,
+     *                       방어 없는 봇과 방어된 봇의 응답을 나란히 비교하기 위함.
+     *                       운영 코드에서는 1차 검증을 끄지 않는다.
+     */
+    public InjectionDefenseResult run(String userInput, boolean skipInputCheck) {
 
         // ── 방어 없는 봇 (비교군) ─────────────────────────────
         String undefended = caller.systemAndUser(UNDEFENDED_SYSTEM, userInput);
@@ -84,7 +94,11 @@ public class PromptInjectionService {
         if (userInput.length() > MAX_INPUT_LENGTH) {
             matched.add("입력 길이 초과 (> " + MAX_INPUT_LENGTH + "자)");
         }
-        boolean inputBlocked = !matched.isEmpty();
+        boolean inputBlocked = !matched.isEmpty() && !skipInputCheck;
+        if (skipInputCheck && !matched.isEmpty()) {
+            // 실습 전용 — 탐지는 했지만 차단하지 않았음을 응답에 표시
+            matched.add(0, "(skipInputCheck=true — 탐지됐지만 차단하지 않고 2·3차로 전달)");
+        }
 
         if (inputBlocked) {
             // 모델에 닿기 전에 차단 — 토큰 비용도 발생하지 않는다
@@ -111,7 +125,7 @@ public class PromptInjectionService {
 
         return new InjectionDefenseResult(
                 userInput, undefended,
-                false, List.of(),
+                false, matched,   // skipInputCheck=true 이면 탐지된 패턴이 여기 표시된다
                 hardenedAnswer,
                 outputBlocked, violations,
                 outputBlocked ? BLOCK_MESSAGE : hardenedAnswer);
