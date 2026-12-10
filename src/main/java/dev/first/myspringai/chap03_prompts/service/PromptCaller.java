@@ -2,6 +2,7 @@ package dev.first.myspringai.chap03_prompts.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.first.myspringai.chap03_prompts.dto.TokenUsage;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Component;
@@ -37,16 +38,16 @@ public class PromptCaller {
                 .user(userText).call().chatResponse());
     }
 
-    /** 토큰 수까지 필요한 경우 */
+    /** 토큰 수(입력 · 출력 · 합계)까지 필요한 경우 */
     public Result userWithTokens(String userText) {
         ChatResponse response = chatClient.prompt().user(userText).call().chatResponse();
-        return new Result(text(response), totalTokens(response));
+        return new Result(text(response), tokens(response));
     }
 
     public Result systemAndUserWithTokens(String systemText, String userText) {
         ChatResponse response = chatClient.prompt()
                 .system(systemText).user(userText).call().chatResponse();
-        return new Result(text(response), totalTokens(response));
+        return new Result(text(response), tokens(response));
     }
 
     /*
@@ -60,11 +61,13 @@ public class PromptCaller {
         return response.getResult().getOutput().getText();
     }
 
-    private Long totalTokens(ChatResponse response) {
-        var total = response.getMetadata().getUsage().getTotalTokens();
-        return total == null ? null : total.longValue();
+    /** 응답 메타데이터에서 입력 · 출력 · 합계 토큰 수를 꺼낸다 */
+    private TokenUsage tokens(ChatResponse response) {
+        var usage = response.getMetadata().getUsage();
+        return new TokenUsage(usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
     }
 
-    public record Result(String answer, Long totalTokens) {
+    /** 응답 텍스트 + 토큰 사용량 */
+    public record Result(String answer, TokenUsage tokens) {
     }
 }

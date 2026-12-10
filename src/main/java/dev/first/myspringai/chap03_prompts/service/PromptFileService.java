@@ -35,7 +35,7 @@ public class PromptFileService {
 
     /**
      * 슬라이드 코드 그대로 — Resource를 system()에 직접 전달.
-     * 이 경우 파일 안의 {service} 자리는 치환되지 않고 그대로 전달된다는 점을 시연에서 짚어준다.
+     * 이 경우 파일 안의 {service} 자리는 치환되지 않고 그대로 전달된다
      */
     public String ask(String question) {
         return chatClient.prompt()

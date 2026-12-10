@@ -51,8 +51,8 @@ public class KoreanPromptService {
 
         return new BeforeAfterResponse(
                 "S16 — 언어 조합 A/B (정답은 실험)",
-                "A. 지시도 한국어", korean, ko.answer(), ko.totalTokens(),
-                "B. 지시는 영어 + \"한국어로 답변\"", english, en.answer(), en.totalTokens());
+                "A. 지시도 한국어", korean, ko.answer(), ko.tokens(),
+                "B. 지시는 영어 + \"한국어로 답변\"", english, en.answer(), en.tokens());
     }
 
     /**
@@ -77,8 +77,8 @@ public class KoreanPromptService {
 
         return new BeforeAfterResponse(
                 "S16 — 시스템 프롬프트 다이어트 (길이 = 고정비)",
-                "장황한 규칙", verbose, v.answer(), v.totalTokens(),
-                "압축한 규칙 (동일 의미)", compact, c.answer(), c.totalTokens());
+                "장황한 규칙", verbose, v.answer(), v.tokens(),
+                "압축한 규칙 (동일 의미)", compact, c.answer(), c.tokens());
     }
 
     /** 기본기 — 출력 언어 명시 유무 비교 */

@@ -25,7 +25,7 @@ public class PromptTemplateController {
             @RequestParam(defaultValue = "여행 전문가") String role,
             @RequestParam(defaultValue = "번호 목록 3개") String format,
             @RequestParam(defaultValue = "가을에 가기 좋은 국내 여행지를 추천해 주세요") String question) {
-        return Map.of("answer", promptTemplateService.recommendByConcat(role, format, question));
+        return Map.of("answer", promptTemplateService.askByConcat(role, format, question));
     }
 
     /**
@@ -35,7 +35,7 @@ public class PromptTemplateController {
     @GetMapping("/travel")
     public Map<String, String> travel(
             @RequestParam(defaultValue = "가을에 가기 좋은 국내 여행지를 추천해 주세요") String question) {
-        return Map.of("question", question, "answer", promptTemplateService.recommend(question));
+        return Map.of("question", question, "answer", promptTemplateService.askByTemplate(question));
     }
 
     /**
@@ -47,6 +47,6 @@ public class PromptTemplateController {
             @RequestParam(defaultValue = "요리 연구가") String role,
             @RequestParam(defaultValue = "표 형식") String format,
             @RequestParam(defaultValue = "1인 가구를 위한 간단한 저녁 메뉴를 알려주세요") String question) {
-        return Map.of("answer", promptTemplateService.recommendCustom(role, format, question));
+        return Map.of("answer", promptTemplateService.askByTemplateCustom(role, format, question));
     }
 }

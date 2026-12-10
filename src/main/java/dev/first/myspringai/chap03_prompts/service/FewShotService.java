@@ -53,7 +53,7 @@ public class FewShotService {
 
         return new BeforeAfterResponse(
                 "S10·S11 — Zero-shot vs Few-shot (감성 분류)",
-                "Zero-shot — 지시만", zeroPrompt, z.answer(), z.totalTokens(),
-                "Few-shot — 예시 2개", fewPrompt, f.answer(), f.totalTokens());
+                "Zero-shot — 지시만", zeroPrompt, z.answer(), z.tokens(),
+                "Few-shot — 예시 2개", fewPrompt, f.answer(), f.tokens());
     }
 }

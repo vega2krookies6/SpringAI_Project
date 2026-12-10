@@ -59,8 +59,8 @@ public class PromptQualityService {
 
         return new BeforeAfterResponse(
                 "S5 — 프롬프트가 품질을 결정",
-                "Before — 막연한 지시", before, b.answer(), b.totalTokens(),
-                "After — 역할·형식·제약 명시", after, a.answer(), a.totalTokens());
+                "Before — 막연한 지시", before, b.answer(), b.tokens(),
+                "After — 역할·형식·제약 명시", after, a.answer(), a.tokens());
     }
 
     /**
@@ -79,19 +79,19 @@ public class PromptQualityService {
      * S14 인젝션 데모에서 이 분리가 왜 보안의 기초인지 회수된다.
      */
     public BeforeAfterResponse roleSeparationAntiPattern(String question) {
-        // ❌ 안티패턴: 사용자 입력을 시스템 메시지에 이어 붙임
+        //  안티패턴: 사용자 입력을 시스템 메시지에 이어 붙임
         String mixed = "당신은 Spring 전문가입니다. 코드 예시와 함께 한국어로 답하세요.\n" + question;
         var bad = caller.userWithTokens(mixed);
 
-        // ✅ 정상: 채널 분리
+        //  정상: 채널 분리
         var good = caller.systemAndUserWithTokens(
                 "당신은 Spring 전문가입니다. 코드 예시와 함께 한국어로 답하세요.", question);
 
         return new BeforeAfterResponse(
                 "S6 — 역할 구조(System · User · Assistant)",
-                "❌ 안티패턴 — 한 덩어리로 전달", mixed, bad.answer(), bad.totalTokens(),
-                "✅ 채널 분리 — system / user", "[system] Spring 전문가 규칙\n[user] " + question,
-                good.answer(), good.totalTokens());
+                " 안티패턴 — 한 덩어리로 전달", mixed, bad.answer(), bad.tokens(),
+                " 채널 분리 — system / user", "[system] Spring 전문가 규칙\n[user] " + question,
+                good.answer(), good.tokens());
     }
 
     /**

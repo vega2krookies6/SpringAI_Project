@@ -52,7 +52,7 @@ public class ChainOfThoughtService {
 
         return new BeforeAfterResponse(
                 "S12 — Chain-of-Thought",
-                "CoT 없음 — 결론만", without, wo.answer(), wo.totalTokens(),
-                "CoT 적용 — 단계별 검토", with, w.answer(), w.totalTokens());
+                "CoT 없음 — 결론만", without, wo.answer(), wo.tokens(),
+                "CoT 적용 — 단계별 검토", with, w.answer(), w.tokens());
     }
 }
