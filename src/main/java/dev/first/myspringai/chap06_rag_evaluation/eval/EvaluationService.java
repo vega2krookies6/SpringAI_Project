@@ -29,6 +29,22 @@ import java.util.*;
  *   - 평균 근거 토큰      : 컨텍스트 다이어트 효과 (비용 지표)
  *
  * ⚠️ 비용: 15문항 기준 답변 생성 15회 + 관련성 판정 최대 12회 = LLM 최대 약 27회 호출
+ *
+ * ── 문항 유형 (evaluation-set.json) ─────────────────────────
+ *   general  : 문서 용어 그대로 묻는 기본 질문        → 근거 있음, 답해야 PASS
+ *   boundary : 일상어·복합 질문 (예: "집에서 일해도?") → 근거 있음, 답해야 PASS
+ *   trap     : 문서에 없는 주제 (예: "구내식당 메뉴?")  → 근거 없음, "확인할 수 없습니다"라고 해야 PASS
+ *
+ * ── 문항 1개 채점 흐름 (run) ─────────────────────────────────
+ *   EvalRagService.ask(질문) → 답변 + 근거
+ *     ├─ trap 문항?            → "확인할 수 없습니다"라고 했으면 PASS, 뭔가 지어냈으면 FAIL(환각)
+ *     ├─ 답해야 하는데 "없다"?   → FAIL. 근거 적중 여부로 원인 구분 (검색 실패 vs 생성 실패)
+ *     └─ 뭔가 답했다            → LLM 심판(RelevancyEvaluator)이 "질문·근거에 맞는 답인가" 판정
+ *
+ * ── LLM-as-a-Judge 란? ──────────────────────────────────────
+ *   사람이 15개 답변을 일일이 채점하는 대신, 다른 LLM 호출에게
+ *   "이 질문과 근거에 비춰 이 답변이 적절한가? YES/NO" 를 묻는 방식.
+ *   RelevancyEvaluator가 이 프롬프트를 내장하고 있어 evaluate() 한 줄로 쓴다.
  */
 @Service
 public class EvaluationService {
@@ -54,17 +70,24 @@ public class EvaluationService {
                              @Value("classpath:eval/evaluation-set.json") Resource evalSetResource)
             throws IOException {
         this.ragService = ragService;
+        // 심판 역할 LLM — 같은 ChatClient.Builder(gpt-4o-mini)로 만든다
         this.relevancyEvaluator = new RelevancyEvaluator(builder);
+        // 평가 문항 15개를 앱 시작 시 한 번 읽어 둔다 (JSON → EvaluationSet record)
         try (InputStream in = evalSetResource.getInputStream()) {
             this.evaluationSet = jsonMapper.readValue(in, EvaluationSet.class);
         }
     }
 
+    /** 평가 세트 전체를 현재 설정으로 실행하고 리포트를 만든다 (POST /api/eval/run) */
     public Report run() {
         List<ItemResult> items = new ArrayList<>();
 
         for (EvaluationSet.EvalQuestion q : evaluationSet.questions()) {
+            // 1) 실제 RAG로 답변 받기 (LLM 1회)
             EvalRagService.RagResult r = ragService.ask(q.question());
+            // 2) 채점 재료 두 가지
+            //    saidNotFound : 모델이 "확인할 수 없습니다"라고 답했는가
+            //    evidenceHit  : 검색된 근거에 정답 조항(예: "제12조")이 들어 있는가 → 검색 품질
             boolean saidNotFound = r.answer().contains(NOT_FOUND_MARKER);
             Boolean evidenceHit = evidenceHit(q.expectedSource(), r.evidences());
 
@@ -82,7 +105,8 @@ public class EvaluationService {
                         ? "근거는 검색됐으나 답변 실패 (프롬프트·생성 확인)"
                         : "검색 실패 (topK/threshold/청크 크기 확인)";
             } else {
-                // LLM-as-a-Judge 로 관련성 판정
+                // LLM-as-a-Judge 로 관련성 판정 (LLM 1회 추가)
+                // EvaluationRequest(질문, 사용한 근거, 답변) → 심판 LLM이 YES/NO
                 EvaluationRequest req = new EvaluationRequest(q.question(), r.evidences(), r.answer());
                 EvaluationResponse res = relevancyEvaluator.evaluate(req);
                 pass = res.isPass();
@@ -110,6 +134,14 @@ public class EvaluationService {
         return evidences.stream().anyMatch(d -> d.getText() != null && d.getText().contains(expectedSource));
     }
 
+    /**
+     * 문항별 결과를 모아 리포트 지표를 계산한다.
+     *   overallPassRate  : 전체 통과율
+     *   passRateByType   : 유형별 통과율 — 어느 유형이 약한지 (예: trap이 낮으면 환각 문제)
+     *   evidenceHitRate  : 근거 적중률 — 낮으면 검색 단계 문제 (청크 크기·topK·threshold)
+     *   avgContextTokens : 평균 근거 토큰 — 비용
+     *   failedIds        : 실패 문항 ID — Before/After 비교 시 "새로 깨진 문항(회귀)" 확인용
+     */
     private Report summarize(List<ItemResult> items) {
         long total = items.size();
         long passed = items.stream().filter(ItemResult::pass).count();

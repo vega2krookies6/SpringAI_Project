@@ -11,6 +11,10 @@ import java.util.Map;
  *  POST /api/tuning/ingest-all   청크 크기별(200/500/1000) 적재
  *  GET  /api/tuning/compare      청크 크기별 검색 결과 비교
  *  GET  /api/tuning/search       검색 파라미터 실험 (topK / threshold / filter)
+ *
+ * 실습 순서: ingest-all(1회) → compare로 크기별 차이 관찰 → search로 threshold 감 잡기
+ *           → 정한 값을 application.properties에 반영 → EvalController로 평가
+ * compare · search는 검색만 하므로 LLM 답변 비용이 없다 (질문 임베딩만 발생).
  */
 @RestController
 @RequestMapping("/api/tuning")

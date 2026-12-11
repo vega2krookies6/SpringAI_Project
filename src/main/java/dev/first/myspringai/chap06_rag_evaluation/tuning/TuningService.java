@@ -25,6 +25,24 @@ import java.util.*;
  *
  * chap05와 같은 vector_store 테이블을 쓰므로 모든 청크에 collection = "tuning"을 붙이고,
  * 삭제·검색은 항상 이 collection 안에서만 한다.
+ *
+ * ── 한눈에 보기 ─────────────────────────────────────────────
+ *  같은 문서(company-policy.txt)를 크기만 바꿔 3벌 잘라 한 테이블에 넣는다.
+ *
+ *   vector_store 테이블 (chap05 · chap06 공용)
+ *    ├─ collection=rag-pipeline                 ← chap05 데이터 (건드리지 않음)
+ *    └─ collection=tuning                       ← 이 클래스가 관리
+ *         ├─ chunkSize=200  : 잘게 자른 청크들
+ *         ├─ chunkSize=500  : 중간 크기 청크들
+ *         └─ chunkSize=1000 : 크게 자른 청크들
+ *
+ *  검색할 때 "collection=tuning AND chunkSize=500" 처럼 메타데이터 필터를 걸면
+ *  테이블은 하나여도 크기별로 따로 저장한 것처럼 비교할 수 있다.
+ *
+ *  메서드 ↔ API
+ *   ingestAll()  POST /api/tuning/ingest-all  — 크기별 3벌 적재 (임베딩 비용 발생)
+ *   compare()    GET  /api/tuning/compare     — 같은 질문을 크기별로 검색해 나란히 비교 (LLM 호출 없음)
+ *   search()     GET  /api/tuning/search      — topK · threshold · 필터를 바꿔가며 검색 (LLM 호출 없음)
  */
 @Service
 public class TuningService {
@@ -64,10 +82,13 @@ public class TuningService {
      * 다시 호출하면 이 장의 기존 청크를 모두 지우고 새로 적재한다 (중복 적재 방지).
      */
     public Map<String, Object> ingestAll() {
+        // ① 이전에 적재한 chap06 청크만 삭제 (collection=tuning 조건 → chap05 데이터는 그대로 남음)
         vectorStore.delete(collectionFilter().build());
 
         Map<String, Object> result = new LinkedHashMap<>();
+        // ② 청크 크기 후보(rag.chunk-sizes)마다 "읽기 → 자르기 → 저장"을 반복
         for (int size : chunkSizes) {
+            // ②-1 읽기: 문서 전체를 Document 1개로 읽고, 모든 청크에 물려줄 메타데이터를 지정
             TextReader reader = new TextReader(policyDoc);
             reader.getCustomMetadata().putAll(Map.of(
                     "source", SOURCE,
@@ -77,6 +98,7 @@ public class TuningService {
             ));
             List<Document> docs = reader.get();
 
+            // ②-2 자르기: size 토큰 단위로 분할. 메타데이터는 잘린 청크 각각에 복사된다
             List<Document> chunks = TokenTextSplitter.builder()
                     .withChunkSize(size)                                // 기본 텍스트 분할 토큰 크기
                     .withMinChunkSizeChars(MIN_CHUNK_SIZE_CHARS)        // 최소 문자(Char) 단위 크기
@@ -86,8 +108,10 @@ public class TuningService {
                     .build()
                     .apply(docs);
 
+            // ②-3 저장: add() 내부에서 청크마다 임베딩 API를 호출해 벡터로 바꾼 뒤 INSERT
             vectorStore.add(chunks);
 
+            // ③ 결과 요약 — 크기가 클수록 청크 개수는 줄고 평균 글자 수는 늘어나는 것을 확인
             double avgLen = chunks.stream().mapToInt(d -> d.getText().length()).average().orElse(0);
             result.put("chunkSize_" + size, Map.of(
                     "chunks", chunks.size(),
@@ -97,11 +121,16 @@ public class TuningService {
         return result;
     }
 
-    /** S6 — 청크 크기별 검색 결과를 나란히 비교한다 */
+    /**
+     * S6 — 청크 크기별 검색 결과를 나란히 비교한다.
+     * 같은 질문을 크기마다 한 번씩 검색한다 (질문 임베딩만 발생, LLM 답변 생성은 없음).
+     * 결과의 score(유사도)와 text를 보고 "어느 크기가 정답 조항을 온전히 담는가"를 판단한다.
+     */
     public Map<String, Object> compare(String question, int topK) {
         FilterExpressionBuilder b = new FilterExpressionBuilder();
         Map<String, Object> result = new LinkedHashMap<>();
         for (int size : chunkSizes) {
+            // 필터: collection=tuning AND chunkSize=size → 해당 크기의 청크 중에서만 검색
             List<Document> found = vectorStore.similaritySearch(
                     SearchRequest.builder()
                             .query(question)
@@ -121,11 +150,21 @@ public class TuningService {
         return result;
     }
 
-    /** S7 — 검색 파라미터 실험 (topK · threshold · 메타데이터 필터) */
+    /**
+     * S7 — 검색 파라미터 실험 (topK · threshold · 메타데이터 필터)
+     *
+     *   topK       : 유사도 상위 몇 개까지 가져올지 (많을수록 근거 ↑, 노이즈·토큰 ↑)
+     *   threshold  : 유사도가 이 값 미만이면 topK 안이어도 버림 (0.0 = 버리지 않음)
+     *   chunkSize  : 특정 크기 청크만 검색 (생략하면 3벌 모두 섞여서 검색됨)
+     *   category   : 메타데이터 필터 예시 — 문서 종류로 검색 범위를 좁힘
+     *
+     * hitCount가 topK보다 작다면 threshold에 걸려 버려진 것이다.
+     */
     public Map<String, Object> search(String question, int topK, double threshold,
                                       Integer chunkSize, String category) {
         // 사용자 입력을 문자열로 이어 붙이지 않고 값으로 전달 — 필터 표현식 인젝션 방지
         FilterExpressionBuilder b = new FilterExpressionBuilder();
+        // 기본 조건(collection=tuning)에 선택 조건을 AND로 하나씩 덧붙인다
         FilterExpressionBuilder.Op filter = collectionFilter();
         if (chunkSize != null) {
             filter = b.and(filter, b.eq(CHUNK_SIZE_KEY, String.valueOf(chunkSize)));
@@ -152,7 +191,11 @@ public class TuningService {
                         "text", preview(d.getText()))).toList());
     }
 
-    /** 이 장(chap06)의 데이터만 대상으로 하는 필터 */
+    /**
+     * 이 장(chap06)의 데이터만 대상으로 하는 필터 (collection == "tuning").
+     * 삭제·검색 모두 이 조건을 기본으로 깔아 chap05 데이터와 섞이지 않게 한다.
+     * EvalRagService에서도 재사용하므로 public static.
+     */
     public static FilterExpressionBuilder.Op collectionFilter() {
         return new FilterExpressionBuilder().eq(COLLECTION_KEY, COLLECTION);
     }

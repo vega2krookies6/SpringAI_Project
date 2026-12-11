@@ -13,6 +13,11 @@ import java.util.Map;
  *  POST /api/eval/run   평가 세트 전체 실행 -> 리포트
  *
  * 먼저 POST /api/tuning/ingest-all 로 데이터를 적재해야 한다.
+ *
+ * Before/After 실험 순서
+ *   1) 현재 설정으로 /run → Before 리포트 저장
+ *   2) application.properties 값 "하나만" 변경 (예: rag.similarity-threshold=0.5) → 앱 재시작
+ *   3) /run → After 리포트 → 통과율 · 근거 적중률 · 토큰 · failedIds 비교
  */
 @RestController
 @RequestMapping("/api/eval")
