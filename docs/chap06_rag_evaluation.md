@@ -11,6 +11,8 @@
 
 **의존성 (`pom.xml`)** — chap05와 같습니다. 추가 의존성 없음.
 
+- 계약서 PDF 적재(튜닝 실습용)에 `spring-ai-pdf-document-reader`를 사용합니다.
+
 - `RelevancyEvaluator` · `EvaluationRequest`(LLM-as-a-Judge)는 `spring-ai-starter-model-openai`가 함께 가져옵니다.
 - 평가 세트 JSON은 Spring Boot 4 기본 Jackson 3(`tools.jackson.databind.json.JsonMapper`)으로 읽습니다 (`spring-boot-starter-webmvc`에 포함).
 - pgvector 관련 의존성(`spring-ai-starter-vector-store-pgvector`, `spring-boot-docker-compose`)이 필요합니다.
@@ -20,7 +22,8 @@
 | 경로 | 용도 |
 |---|---|
 | `docker-compose.yml` (프로젝트 루트) | pgvector 컨테이너 (chap05와 공용) |
-| `src/main/resources/docs/company-policy.txt` | 튜닝 실험용 적재 문서 (`TuningService`) |
+| `src/main/resources/docs/company-policy.txt` | 튜닝 · 평가 공용 문서 (`category=인사규정`) |
+| `src/main/resources/docs/sample-contract.pdf` | 튜닝 실습 전용 문서 (`category=계약서`, 평가에서는 제외) |
 | `src/main/resources/eval/evaluation-set.json` | 평가 세트 15문항 (`EvaluationService`) |
 | `src/main/resources/application.properties` | `rag.chunk-sizes`, `rag.active-chunk-size`, `rag.top-k`, `rag.similarity-threshold` |
 
@@ -43,10 +46,28 @@
 |---|---|---|---|
 | `controller` | `TuningController` | S6·S7 | `/api/tuning/*` — 청크 크기별 적재·비교, 검색 파라미터 실험 |
 | `controller` | `EvalController` | S10~S12·S14 | `/api/eval/*` — 질의응답, 평가 세트 실행 |
-| `tuning` | `TuningService` | S6·S7 | 같은 문서를 200/500/1000 토큰으로 각각 적재 (`chunkSize` 메타데이터로 구분) |
+| `tuning` | `TuningService` | S6·S7 | 인사규정(txt) + 계약서(pdf)를 200/500/1000 토큰으로 각각 적재 (`chunkSize` · `category` 메타데이터로 구분) |
 | `eval` | `EvalRagService` | S10·S11 | 평가 대상 RAG. **사용한 근거 문서를 함께 반환** |
 | `eval` | `EvaluationService` | S5·S10~S12 | 평가 세트 실행 → 통과율·근거 적중률·토큰 리포트 |
 | `eval` | `EvaluationSet` | S12 | `evaluation-set.json` 매핑 모델 |
+
+### 2-1. TuningService와 EvaluationService의 차이
+
+| | `TuningService` | `EvaluationService` |
+|---|---|---|
+| 묻는 질문 | 검색이 어떻게 되는가? | 그래서 답변이 좋아졌는가? |
+| 하는 일 | 적재, 청크 크기별 검색 비교, topK·threshold 실험 | 15문항을 실제 RAG로 답하게 하고 채점 |
+| 대상 단계 | **검색(Retrieval)**만 | **검색 + 생성(Generation)** 전체 |
+| 대상 문서 | 인사규정(txt) + 계약서(pdf) | 인사규정(txt)만 (평가 세트 기준) |
+| LLM 호출 | 없음 (임베딩만) | 답변 15회 + 심판 최대 12회 |
+| 결과물 | 문서 조각과 score (사람이 눈으로 판단) | 통과율 · 근거 적중률 · 토큰 (숫자 리포트) |
+| 설정값 | URL 파라미터로 즉석에서 바꿈 | `application.properties` 값 사용 (재시작 필요) |
+| 비유 | **실험실**: 값을 바꿔 보며 감을 잡음 | **시험**: 정한 값을 객관적으로 채점 |
+
+**흐름**: `TuningService`로 후보 값을 찾고, 그 값을 `application.properties`에 반영한 뒤, `EvaluationService`로 Before/After 점수를 비교합니다.
+
+> 계약서 PDF는 **튜닝 실습 전용**입니다. 청크 잘림과 `category` 필터 효과를 보는 비교 재료로만 씁니다.
+> `EvalRagService`는 `source=company-policy.txt` 필터로 인사규정만 검색합니다. 평가 대상 문서가 바뀌면 Before/After 비교의 기준이 흔들리기 때문입니다.
 
 ## 3. 파악 순서
 
@@ -79,8 +100,8 @@
 
 | STEP | 할 일 | URL / 위치 |
 |---|---|---|
-| 0. 적재 | 청크 크기별 3벌 적재 | `POST http://localhost:8080/api/tuning/ingest-all` |
-| 1. 관찰 | 같은 질문을 청크 크기별로 비교 | `GET http://localhost:8080/api/tuning/compare?q=연차 유급휴가는 며칠인가요?&topK=2` |
+| 0. 적재 | 인사규정(txt) + 계약서(pdf)를 청크 크기별 3벌 적재 | `POST http://localhost:8080/api/tuning/ingest-all` |
+| 1. 관찰 | 같은 질문을 청크 크기별로 비교 | `GET http://localhost:8080/api/tuning/compare?q=근속 5년차 직원의 연차는 며칠이고, 급한 일이 생겨 미리 신청하지 못하면 어떻게 하나요?&topK=1&category=인사규정` — 정답이 제12조 ②(가산)와 ④의 "다만…"(예외)에 흩어져 있어, 작은 청크는 한쪽을 놓치고 큰 청크는 무관한 조항이 섞이는 것이 보임 |
 | 2. Before | 현재 설정으로 평가 → 리포트 저장 | `POST http://localhost:8080/api/eval/run` |
 | 3. 튜닝 | **한 번에 한 가지만** 변경 | `application.properties`의 `rag.*` (6장 참고) |
 | 4. After | **앱 재시작** 후 같은 평가 다시 실행 | `POST http://localhost:8080/api/eval/run` |
@@ -97,8 +118,10 @@ curl -X POST "http://localhost:8080/api/eval/run" -o after.json
 
 | 메서드 | URL | 설명 |
 |---|---|---|
-| GET | `http://localhost:8080/api/tuning/search?q=연차&topK=4&threshold=0.5` | 임계값을 올리면 결과가 줄어드는지 |
-| GET | `http://localhost:8080/api/tuning/search?q=연차&chunkSize=500&category=인사규정` | 메타데이터 필터 |
+| GET | `http://localhost:8080/api/tuning/search?q=병가를 쓰면 월급은 얼마나 나오나요?&chunkSize=500&category=인사규정&topK=5&threshold=0.25` | 0.0일 때(4건)보다 노이즈가 빠져 2건이 되는지 (0.4로 올리면 0건) |
+| GET | `http://localhost:8080/api/tuning/search?q=검수 결과는 며칠 이내에 통보해야 하나요?&chunkSize=500&topK=4` | 필터 없음 — 인사규정·계약서 청크가 섞여 나옴 (`hits[].category` 확인) |
+| GET | `http://localhost:8080/api/tuning/search?q=검수 결과는 며칠 이내에 통보해야 하나요?&chunkSize=500&topK=4&category=계약서` | 메타데이터 필터 — 계약서 청크만 남음 |
+| GET | `http://localhost:8080/api/tuning/compare?q=하자보증기간은 언제부터 얼마 동안이고, 그 기간에 발견된 하자는 어떻게 처리하나요?&topK=1&category=계약서` | PDF 계약서로 청크 크기 비교 |
 | GET | `http://localhost:8080/api/eval/ask?q=연차 유급휴가는 며칠인가요?` | 현재 설정으로 질의응답 1건 |
 
 ## 6. 튜닝 대상 설정 (`application.properties`)
@@ -119,7 +142,7 @@ rag.similarity-threshold=0.0
 | `active-chunk-size` 500 → 200 | 정밀 매칭 ↑, 평균 토큰 ↓ | 조항이 잘려 예외 조항 누락 위험 |
 | `active-chunk-size` 500 → 1000 | 문맥 보존 ↑ | 노이즈 ↑, 평균 토큰 ↑ |
 | `top-k` 4 → 2 | 노이즈 ↓, 토큰 ↓ | 정답 근거를 놓칠 수 있음 (근거 적중률 확인) |
-| `similarity-threshold` 0.0 → 0.5 | 무관한 근거 차단, 함정 문항 통과율 ↑ | 너무 높으면 일반 문항이 "검색 실패" |
+| `similarity-threshold` 0.0 → 0.25 | 무관한 근거 차단, 함정 문항 통과율 ↑ | 너무 높으면 일반 문항이 "검색 실패" |
 
 **값은 앱이 시작될 때 읽습니다.** 바꾼 뒤에는 반드시 앱을 재시작하세요.
 청크 크기만 바꿀 때는 다시 적재할 필요가 없습니다. 200/500/1000이 이미 모두 적재되어 있습니다.
@@ -177,8 +200,8 @@ rag.similarity-threshold=0.0
 | 값 | 결과 |
 |---|---|
 | 0.0 | 함정 문항(문서에 없는 질문)에도 엉뚱한 근거가 붙어 **그럴듯한 환각**이 나올 수 있음 |
-| 적당히 (예: 0.4~0.5) | 무관한 근거는 걸러지고 정상 문항은 통과 |
-| 너무 높게 (예: 0.8) | 정답 근거까지 버려져 정상 문항도 "검색 실패" |
+| 적당히 (실측 예: 0.25) | 무관한 근거는 걸러지고 정상 문항은 통과 |
+| 너무 높게 (실측 예: 0.4) | 정답 근거까지 버려져 정상 문항도 "검색 실패" |
 
 > 💡 **적정값은 데이터마다 다릅니다** (chap04 데모의 "캘리브레이션"). `/api/tuning/compare`나 `/api/rag/search` 응답의 `score`를 보고 정답 근거가 몇 점, 무관한 근거가 몇 점인지 확인한 뒤 **그 사이**로 정하세요.
 

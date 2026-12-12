@@ -67,15 +67,19 @@ public class EvalRagService {
     /** 검색 + 생성. 사용된 근거를 함께 반환한다. */
     public RagResult ask(String question) {
         // ① 검색 — application.properties의 튜닝 값 3개가 여기서 모두 쓰인다
-        //    topK / threshold / activeChunkSize(필터: collection=tuning AND chunkSize=500)
+        //    topK / threshold / activeChunkSize
+        //    필터: collection=tuning AND chunkSize=500 AND source=company-policy.txt
+        //    (튜닝용으로 함께 적재된 계약서 PDF는 평가 대상에서 제외 — 평가 세트가 인사규정 기준이므로)
         FilterExpressionBuilder b = new FilterExpressionBuilder();
         List<Document> docs = vectorStore.similaritySearch(
                 SearchRequest.builder()
                         .query(question)
                         .topK(topK)
                         .similarityThreshold(threshold)
-                        .filterExpression(b.and(TuningService.collectionFilter(),
-                                b.eq(TuningService.CHUNK_SIZE_KEY, String.valueOf(activeChunkSize))).build())
+                        .filterExpression(b.and(
+                                b.and(TuningService.collectionFilter(),
+                                        b.eq(TuningService.CHUNK_SIZE_KEY, String.valueOf(activeChunkSize))),
+                                b.eq("source", TuningService.SOURCE)).build())
                         .build());
 
         // ② 근거가 하나도 없으면 (threshold에 모두 걸림) LLM을 부르지 않고 정해진 답변 반환
