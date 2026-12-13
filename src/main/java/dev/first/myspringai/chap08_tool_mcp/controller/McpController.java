@@ -65,6 +65,24 @@ public class McpController {
         this.mcpToolProvider = mcpToolProvider;
     }
 
+    /**
+     * MCP 서버(filesystem)의 도구로 답변한다
+     *
+     * 실행 방법
+     *  1) 사전 준비: Node.js 설치 (node -v · npx -v 확인), 프로젝트 루트에 mcp-docs 폴더 존재
+     *     ※ MCP 서버는 미리 설치 · 실행할 필요 없음 — 앱 시작 시 Spring AI가 npx로 자동 실행
+     *  2) MCP를 켜고 앱 실행
+     *     Windows PowerShell : $env:MCP_ENABLED="true"; .\mvnw.cmd spring-boot:run
+     *     macOS / Linux      : MCP_ENABLED=true ./mvnw spring-boot:run
+     *                          (application.properties 의 [macOS / Linux] 블록으로 전환 필요)
+     *     IntelliJ           : Run Configuration > Environment variables 에 MCP_ENABLED=true
+     *     (폴더를 바꾸려면 MCP_FS_PATH 도 지정 — 기본값 ./mcp-docs)
+     *  3) 요청
+     *     GET http://localhost:8080/api/mcp/ask?q=mcp-docs 폴더에 어떤 파일이 있어?   ← list 도구
+     *     GET http://localhost:8080/api/mcp/ask?q=회의록에서 다음 배포일을 알려줘     ← read_file 도구
+     *  4) 확인: 응답 mode, answer / DEBUG 로그 "[MCP 도구] ..." 로 서버가 알려 준 도구 목록
+     *     MCP_ENABLED 없이 실행하면 note 에 "MCP 도구를 찾을 수 없습니다" 안내가 나온다
+     */
     @GetMapping("/ask")
     public ResponseEntity<Map<String, Object>> ask(@RequestParam(defaultValue = "") String q) {
         if (q.isBlank()) {

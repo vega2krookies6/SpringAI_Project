@@ -133,9 +133,117 @@ MCP는 **기본값이 꺼져 있습니다.** 켜지 않으면 chap01~07 실습�
    도구가 연결돼 있어도, **언제·어떤 순서로 쓸지 알려 주지 않으면 호출되지 않습니다.**
 
 **설정 포인트 (`application.properties`)**
-- Windows의 `npx`는 배치 파일이라 Java가 직접 실행하지 못합니다. 그래서 `command=cmd.exe` + `args[0]=/c`, `args[1]=npx`로 감쌌습니다. macOS/Linux는 `command=npx`로 바꾸고 `/c`, `npx` 두 줄을 지운 뒤 나머지 `args`를 `[0]`부터 다시 번호를 매깁니다.
+- Windows의 `npx`는 배치 파일이라 Java가 직접 실행하지 못합니다. 그래서 `command=cmd.exe` + `args[0]=/c`, `args[1]=npx`로 감쌌습니다. macOS/Linux는 `application.properties`의 `[Windows]` 블록을 주석 처리하고 `[macOS / Linux]` 블록의 주석을 해제합니다 (`command=npx`, `args`는 `[0]`부터).
 - MCP 서버가 접근할 수 있는 폴더는 **프로젝트 루트의 `mcp-docs/`뿐**입니다. 다른 폴더는 환경 변수 `MCP_FS_PATH`로 지정하되, 폴더가 반드시 있어야 합니다.
 - filesystem 서버는 **쓰기 도구(`write_file` 등)도 노출합니다.** 실습 원본 폴더를 연결하지 마세요 (S9 부수효과).
+
+### 5-1. 환경 변수 — 실행할 때 전달해야 하나?
+
+| 변수 | 필수 여부 | 전달하지 않으면 |
+|---|---|---|
+| `MCP_ENABLED` | MCP 실습 때 **필수** (`true`) | `false` — MCP 꺼짐, chap01~07에 영향 없음 |
+| `MCP_FS_PATH` | 선택 | `./mcp-docs` — 실행 위치(프로젝트 루트) 기준 |
+
+설정 파일의 `${변수:기본값}` 문법 때문에, 변수가 없으면 콜론 뒤 값이 쓰입니다.
+
+```powershell
+# Windows PowerShell — 이 터미널 창에서만 유지됨
+$env:MCP_ENABLED="true"
+$env:MCP_FS_PATH="C:\myclass\mcp-docs"   # 폴더를 바꿀 때만
+.\mvnw.cmd spring-boot:run
+```
+
+```bash
+# macOS / Linux
+MCP_ENABLED=true ./mvnw spring-boot:run
+MCP_ENABLED=true MCP_FS_PATH=/home/me/mcp-docs ./mvnw spring-boot:run   # 폴더를 바꿀 때만
+```
+
+### 5-2. MCP 서버를 미리 설치 · 실행해야 하나? → 아니요
+
+Node.js만 설치되어 있으면 됩니다.
+
+1. **앱이 시작될 때 Spring AI가 MCP 서버를 직접 실행합니다.** 설정의 `command` · `args`대로 `npx -y @modelcontextprotocol/server-filesystem ./mcp-docs`를 **자식 프로세스**로 띄우고, 표준 입출력(stdio)으로 통신합니다.
+2. **`npx -y`가 필요할 때 자동으로 내려받습니다.** 패키지가 없으면 npm 캐시에 내려받아 실행합니다 (`-y` = 설치 확인 질문에 자동으로 yes).
+3. **따로 띄워 두면 연결되지 않습니다.** stdio 방식이라 앱이 직접 실행한 프로세스와만 통신합니다.
+
+> 강의장 네트워크가 느리면, 첫 실행 지연을 줄이려고 미리 한 번 내려받아 캐시해 둘 수 있습니다.
+> `npx -y @modelcontextprotocol/server-filesystem .\mcp-docs` 실행 후 입력을 기다리며 멈추면 정상이므로 `Ctrl+C`로 종료합니다.
+
+### 5-3. npx를 실행하는 코드는 어디에? → 우리 코드가 아니라 Spring AI 자동 설정
+
+`pom.xml`의 MCP 클라이언트 starter가 **자동 설정(Auto-Configuration)** 으로 처리합니다.
+
+```text
+application.properties
+  spring.ai.mcp.client.enabled=true            ← MCP_ENABLED
+  spring.ai.mcp.client.stdio.connections.filesystem.command / args[...]
+        │
+        ▼ ① 설정 바인딩
+McpStdioClientProperties          (spring-ai-autoconfigure-mcp-client-common)
+        │
+        ▼ ② 연결 정보 생성
+StdioTransportAutoConfiguration   → command + args로 StdioClientTransport 생성
+        │
+        ▼ ③ 프로세스 실행 (여기서 npx가 실제로 실행됨)
+StdioClientTransport              (mcp-core, io.modelcontextprotocol)
+   내부에서 ProcessBuilder("cmd.exe", "/c", "npx", "-y", ...).start()
+   → 자식 프로세스의 stdin/stdout으로 JSON-RPC 통신
+        │
+        ▼ ④ 클라이언트 초기화 · 도구 목록 조회
+McpClientAutoConfiguration        → McpSyncClient 생성 → initialize() → listTools()
+        │
+        ▼ ⑤ Spring AI 도구로 변환
+McpToolCallbackAutoConfiguration  → ToolCallbackProvider Bean 등록
+        │
+        ▼ ⑥ 우리 코드는 여기서부터
+McpController                     → 주입받은 ToolCallbackProvider를 defaultTools(...)로 등록
+```
+
+- `MCP_ENABLED=false`면 위 Bean들이 만들어지지 않아 **npx도 실행되지 않습니다.**
+- Windows의 `cmd.exe /c`가 필요한 이유가 ③입니다. Java `ProcessBuilder`는 배치 파일(`npx.cmd`)을 직접 실행하지 못합니다.
+- 우리가 작성한 것은 **설정과 `McpController`뿐** — "도구 코드 0줄, 설정만"이 Part 2의 핵심입니다.
+
+### 5-4. `@modelcontextprotocol/server-filesystem`의 역할
+
+**"허용한 폴더의 파일을 다루는 도구"를 MCP 규격으로 제공하는 서버**입니다 (MCP 공식 레퍼런스 서버, Node.js 패키지).
+
+#### LLM에게 파일 시스템 접근 능력을 빌려준다
+
+LLM은 스스로 파일을 읽지 못합니다. 이 서버가 파일 작업을 **도구**로 노출하고, Spring AI가 그 도구를 LLM에 연결합니다.
+
+```text
+사용자: "회의록에서 다음 배포일 알려줘"
+  → LLM: "list_directory 불러줘"           → 서버: [meeting-notes.md]
+  → LLM: "read_file(meeting-notes.md) 불러줘" → 서버: 파일 내용
+  → LLM: "다음 배포일은 12월 18일입니다"
+```
+
+Part 1의 `@Tool`(WeatherTools)과 하는 일은 같습니다. 차이는 **도구를 우리가 코드로 쓰느냐, 외부 서버가 제공하느냐**뿐입니다.
+
+#### 제공 도구 (대표)
+
+| 분류 | 도구 예 |
+|---|---|
+| 읽기 | `read_file`(`read_text_file`) · `read_multiple_files` · `get_file_info` |
+| 탐색 | `list_directory` · `directory_tree` · `search_files` · `list_allowed_directories` |
+| **쓰기** | `write_file` · `edit_file` · `create_directory` · `move_file` |
+
+> 도구 이름은 패키지 버전에 따라 조금씩 다릅니다. 정확한 목록은 실행 시 DEBUG 로그 `[MCP 도구] ...`로 확인합니다.
+
+#### 핵심 특징
+
+1. **접근 범위 제한(샌드박스)** — 실행 인자로 준 폴더(`./mcp-docs`) **밖은 접근 불가**. `args`의 마지막 값이 이 허용 폴더입니다.
+2. **stdio 방식** — 네트워크 포트를 열지 않고, 앱이 자식 프로세스로 실행해 표준 입출력으로 JSON-RPC를 주고받습니다.
+3. **표준 규격** — Spring AI뿐 아니라 Claude Desktop · Claude Code · IDE 등 MCP 클라이언트라면 같은 서버를 그대로 씁니다. 한 번 만들면 어디서나 재사용.
+
+#### 주의 (S9 부수효과)
+
+- **쓰기 · 이동 도구도 함께 노출됩니다.** LLM이 잘못 판단하면 파일을 덮어쓰거나 옮길 수 있습니다.
+- 그래서 실습 원본이 아닌 **전용 폴더(`mcp-docs`)** 만 연결합니다.
+- 실무에서는 읽기 전용 폴더 · 권한을 적용하고, 쓰기 작업은 사람 확인(HITL)을 거칩니다.
+
+> 한 줄 요약: 파일 읽기 · 쓰기 기능을 **코드 한 줄 없이 설정만으로** LLM 도구로 붙여 주는 서버 — "도구를 만들지 않고 연결한다"는 MCP의 가치를 보여 주는 대표 예시입니다.
 
 ## 6. @Tool vs MCP — 무엇을 택할까 (S13)
 

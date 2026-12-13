@@ -58,11 +58,31 @@ public class ToolController {
         this.plainChatClient = builder.clone().build();
     }
 
+    /**
+     * Tool 있는 답변 — LLM이 필요하면 WeatherTools · OrderTools 를 호출한다 (LLM 2회)
+     *
+     * 실행 방법
+     *  1) 앱 실행 (MCP 설정 불필요): .\mvnw.cmd spring-boot:run
+     *  2) 브라우저 또는 curl
+     *     GET http://localhost:8080/api/tool/ask?q=서울 날씨 어때?            ← 날씨 도구 호출
+     *     GET http://localhost:8080/api/tool/ask?q=내 최근 주문 상태 알려줘     ← 주문 도구 (본인 주문만)
+     *     GET http://localhost:8080/api/tool/ask?q=ORD-7701 주문 상태 알려줘   ← 다른 사용자 주문 → 조회 불가
+     *  3) 확인: 응답 mode=WITH-TOOLS, answer에 도구가 반환한 값(가짜 날씨 · 주문)이 들어 있는지
+     */
     @GetMapping("/ask")
     public ResponseEntity<Map<String, Object>> ask(@RequestParam(defaultValue = "") String q) {
         return answer(toolChatClient, MODE_WITH_TOOLS, q);
     }
 
+    /**
+     * 비교용 — Tool 없는 답변 (LLM 1회)
+     *
+     * 실행 방법
+     *  1) /ask 와 "같은 질문"을 보낸다
+     *     GET http://localhost:8080/api/tool/ask-notool?q=서울 날씨 어때?
+     *  2) 확인: 응답 mode=NO-TOOLS, 실시간 정보를 모른다고 하거나 일반론으로 답하는지
+     *     → /ask 결과와 비교해 "도구가 있어야 실제 데이터를 쓸 수 있다"를 확인
+     */
     @GetMapping("/ask-notool")
     public ResponseEntity<Map<String, Object>> askWithoutTool(@RequestParam(defaultValue = "") String q) {
         return answer(plainChatClient, MODE_NO_TOOLS, q);
