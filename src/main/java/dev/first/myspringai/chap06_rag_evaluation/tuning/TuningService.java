@@ -40,7 +40,7 @@ import java.util.*;
  *              (각 청크에 category = 인사규정 | 계약서 메타데이터)
  *
  *  PDF는 튜닝 실습 전용이다 — 청크 잘림 · category 필터 효과를 보는 비교 재료.
- *  평가(EvalRagService)는 source=company-policy.txt만 검색해 Before/After 기준을 흔들지 않는다.
+ *  평가(RagAnswerService)는 source=company-policy.txt만 검색해 Before/After 기준을 흔들지 않는다.
  *
  *  검색할 때 "collection=tuning AND chunkSize=500" 처럼 메타데이터 필터를 걸면
  *  테이블은 하나여도 크기별로 따로 저장한 것처럼 비교할 수 있다.
@@ -61,9 +61,9 @@ public class TuningService {
     /** 청크 크기 구분 키 (값은 문자열로 저장: "200", "500", "1000") */
     public static final String CHUNK_SIZE_KEY = "chunkSize";
 
-    /** 문서 구분 — 평가(EvalRagService)는 SOURCE(인사규정)만 대상으로 한다 */
-    public static final String SOURCE = "company-policy.txt";
-    private static final String CATEGORY = "인사규정";
+    /** 문서 구분 — 평가(RagAnswerService)는 SOURCE_POLICY(인사규정)만 대상으로 한다 */
+    public static final String SOURCE_POLICY = "company-policy.txt";
+    private static final String CATEGORY_POLICY = "인사규정";
     /** 튜닝 실습 전용 PDF — 청크 크기 · 카테고리 필터 비교 재료 */
     private static final String SOURCE_CONTRACT = "sample-contract.pdf";
     private static final String CATEGORY_CONTRACT = "계약서";
@@ -121,7 +121,7 @@ public class TuningService {
 
             // ③ 결과 요약 — 크기가 클수록 청크 개수는 줄고 평균 글자 수는 늘어나는 것을 확인
             double avgLen = chunks.stream().mapToInt(d -> d.getText().length()).average().orElse(0);
-            long policyCount = chunks.stream().filter(d -> SOURCE.equals(d.getMetadata().get("source"))).count();
+            long policyCount = chunks.stream().filter(d -> SOURCE_POLICY.equals(d.getMetadata().get("source"))).count();
             result.put("chunkSize_" + size, Map.of(
                     "chunks", chunks.size(),
                     "policyChunks", policyCount,
@@ -136,13 +136,13 @@ public class TuningService {
     /** 텍스트 문서(인사규정) 읽기 — 문서 전체가 Document 1개 */
     private List<Document> readPolicy(int size) {
         TextReader reader = new TextReader(policyDoc);
-        reader.getCustomMetadata().putAll(metadata(SOURCE, CATEGORY, size));
+        reader.getCustomMetadata().putAll(metadata(SOURCE_POLICY, CATEGORY_POLICY, size));
         return reader.get();
     }
 
     /**
      * PDF 문서(계약서) 읽기 — 페이지마다 Document 1개 (chap05와 같은 방식).
-     * 튜닝 실습 전용: 청크 크기 · 카테고리 필터 비교 재료로만 쓰고, 평가(EvalRagService)에서는 제외한다.
+     * 튜닝 실습 전용: 청크 크기 · 카테고리 필터 비교 재료로만 쓰고, 평가(RagAnswerService)에서는 제외한다.
      */
     private List<Document> readContractPdf(int size) {
         PagePdfDocumentReader reader = new PagePdfDocumentReader(contractDoc,
@@ -241,7 +241,7 @@ public class TuningService {
     /**
      * 이 장(chap06)의 데이터만 대상으로 하는 필터 (collection == "tuning").
      * 삭제·검색 모두 이 조건을 기본으로 깔아 chap05 데이터와 섞이지 않게 한다.
-     * EvalRagService에서도 재사용하므로 public static.
+     * RagAnswerService에서도 재사용하므로 public static.
      */
     public static FilterExpressionBuilder.Op collectionFilter() {
         return new FilterExpressionBuilder().eq(COLLECTION_KEY, COLLECTION);

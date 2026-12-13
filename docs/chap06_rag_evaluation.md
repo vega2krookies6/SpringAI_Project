@@ -47,7 +47,7 @@
 | `controller` | `TuningController` | S6·S7 | `/api/tuning/*` — 청크 크기별 적재·비교, 검색 파라미터 실험 |
 | `controller` | `EvalController` | S10~S12·S14 | `/api/eval/*` — 질의응답, 평가 세트 실행 |
 | `tuning` | `TuningService` | S6·S7 | 인사규정(txt) + 계약서(pdf)를 200/500/1000 토큰으로 각각 적재 (`chunkSize` · `category` 메타데이터로 구분) |
-| `eval` | `EvalRagService` | S10·S11 | 평가 대상 RAG. **사용한 근거 문서를 함께 반환** |
+| `eval` | `RagAnswerService` | S10·S11 | 평가 대상 RAG. **사용한 근거 문서를 함께 반환** |
 | `eval` | `EvaluationService` | S5·S10~S12 | 평가 세트 실행 → 통과율·근거 적중률·토큰 리포트 |
 | `eval` | `EvaluationSet` | S12 | `evaluation-set.json` 매핑 모델 |
 
@@ -67,7 +67,7 @@
 **흐름**: `TuningService`로 후보 값을 찾고, 그 값을 `application.properties`에 반영한 뒤, `EvaluationService`로 Before/After 점수를 비교합니다.
 
 > 계약서 PDF는 **튜닝 실습 전용**입니다. 청크 잘림과 `category` 필터 효과를 보는 비교 재료로만 씁니다.
-> `EvalRagService`는 `source=company-policy.txt` 필터로 인사규정만 검색합니다. 평가 대상 문서가 바뀌면 Before/After 비교의 기준이 흔들리기 때문입니다.
+> `RagAnswerService`는 `source=company-policy.txt` 필터로 인사규정만 검색합니다. 평가 대상 문서가 바뀌면 Before/After 비교의 기준이 흔들리기 때문입니다.
 
 ## 3. 파악 순서
 
@@ -75,7 +75,7 @@
    - 같은 문서를 청크 크기마다 따로 적재합니다. `chunkSize` 메타데이터를 다르게 붙여 한 테이블 안에 "논리적 컬렉션"을 만듭니다.
 2. **`TuningService.compare()` · `search()`** (S6·S7)
    - 필터로 청크 크기를 골라 검색합니다. `topK` · `similarityThreshold` · `category`를 바꿔 가며 결과를 비교합니다.
-3. **`EvalRagService.ask()`** (S10·S11)
+3. **`RagAnswerService.ask()`** (S10·S11)
    - chap05는 `QuestionAnswerAdvisor`를 썼지만, 여기서는 **직접 검색**합니다. 평가(`EvaluationRequest`)에 "그때 사용된 근거 문서"가 필요하기 때문입니다.
 4. **`evaluation-set.json` → `EvaluationSet`** (S12)
    - 일반 9 · 경계 3 · 함정 3. 문항마다 기대 근거(`expectedSource`, 예: `제12조`)와 답변 가능 여부(`answerable`)가 있습니다.
@@ -154,8 +154,8 @@ rag.similarity-threshold=0.0
 | 속성 | 읽는 곳 | 쓰이는 시점 | 역할 |
 |---|---|---|---|
 | `rag.chunk-sizes` | `TuningService` | **적재** (`/api/tuning/ingest-all`) | 실험할 청크 크기 **후보 목록** |
-| `rag.active-chunk-size` | `EvalRagService` | **검색·평가** (`/api/eval/...`) | 후보 중 **지금 쓸 하나** |
-| `rag.similarity-threshold` | `EvalRagService` | **검색** | 이 점수 미만 근거는 **버리는 기준선** |
+| `rag.active-chunk-size` | `RagAnswerService` | **검색·평가** (`/api/eval/...`) | 후보 중 **지금 쓸 하나** |
+| `rag.similarity-threshold` | `RagAnswerService` | **검색** | 이 점수 미만 근거는 **버리는 기준선** |
 
 #### ① `rag.chunk-sizes=200,500,1000` — 청크 크기 후보 목록
 
@@ -184,7 +184,7 @@ rag.similarity-threshold=0.0
 - 평가(`/api/eval/run`)와 질의는 **이 크기의 청크만** 필터로 골라 검색합니다.
 
   ```java
-  // EvalRagService.ask()
+  // RagAnswerService.ask()
   b.eq(TuningService.CHUNK_SIZE_KEY, String.valueOf(activeChunkSize))
   ```
 

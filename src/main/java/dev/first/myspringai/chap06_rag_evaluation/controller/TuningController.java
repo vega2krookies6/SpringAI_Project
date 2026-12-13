@@ -48,6 +48,14 @@ public class TuningController {
      *   chunkSize_1000 : 제12조는 담지만 제5조 · 제13조 등 무관한 조항까지 섞여 노이즈 ↑ (chars 값 비교)
      * topK=1로 두면 "1등 청크 하나에 정답이 다 들어 있는가"가 분명히 드러난다.
      * (실제 분할 위치는 토크나이저에 따라 다를 수 있으니 결과의 text를 직접 확인)
+     *
+     * [결론] "작게 자르면 놓치고, 크게 자르면 섞인다. 문서 구조에 맞춰 고르고, 평가로 확인한다."
+     *   1) 작은 청크 — score는 높지만 조항이 쪼개져 예외 · 조건 문장을 놓침 → 반쪽짜리 답변 위험
+     *   2) 큰 청크   — 문맥은 온전하지만 무관한 조항이 섞여 토큰 비용 ↑ · 엉뚱한 답변 여지 ↑
+     *   3) 중간 청크 — 이 문서에선 "조항 1~2개 = 청크 1개"가 되어 균형점 (모든 문서의 정답은 아님)
+     *   4) score만 믿지 말고 text에 정답 문장이 있는지 눈으로 확인한다
+     *   5) 청크 크기는 문서의 의미 단위(조항 · 절)에 맞춘다 — 규정과 계약서는 적정 크기가 다를 수 있다
+     *   6) compare는 "감 잡기" 단계 → active-chunk-size 변경 후 /api/eval/run 점수로 최종 확인
      */
     @GetMapping("/compare")
     public Map<String, Object> compare(@RequestParam String q,
@@ -57,7 +65,7 @@ public class TuningController {
     }
 
     /**
-     * S7 — 검색 파라미터 실험
+     * S7 — 검색 파라미터(topK · threshold · 필터) 실험
      * [A]~[C]는 chunkSize=500 · category=인사규정을 고정한다.
      *   chunkSize 생략 → 200/500/1000 청크가 섞여 같은 내용이 중복으로 나옴
      *   category 생략  → 계약서 PDF 청크까지 섞여 아래 실측 score · hitCount가 달라짐 ([D]에서 따로 비교)

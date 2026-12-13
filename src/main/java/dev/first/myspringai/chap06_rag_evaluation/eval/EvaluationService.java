@@ -36,7 +36,7 @@ import java.util.*;
  *   trap     : 문서에 없는 주제 (예: "구내식당 메뉴?")  → 근거 없음, "확인할 수 없습니다"라고 해야 PASS
  *
  * ── 문항 1개 채점 흐름 (run) ─────────────────────────────────
- *   EvalRagService.ask(질문) → 답변 + 근거
+ *   RagAnswerService.ask(질문) → 답변 + 근거
  *     ├─ trap 문항?            → "확인할 수 없습니다"라고 했으면 PASS, 뭔가 지어냈으면 FAIL(환각)
  *     ├─ 답해야 하는데 "없다"?   → FAIL. 근거 적중 여부로 원인 구분 (검색 실패 vs 생성 실패)
  *     └─ 뭔가 답했다            → LLM 심판(RelevancyEvaluator)이 "질문·근거에 맞는 답인가" 판정
@@ -51,12 +51,12 @@ public class EvaluationService {
 
     private static final Logger log = LoggerFactory.getLogger(EvaluationService.class);
 
-    /** "없다" 응답 판정 문구 — EvalRagService.NOT_FOUND_ANSWER 의 핵심 부분 */
+    /** "없다" 응답 판정 문구 — RagAnswerService.NOT_FOUND_ANSWER 의 핵심 부분 */
     private static final String NOT_FOUND_MARKER = "확인할 수 없습니다";
     private static final List<String> TYPES = List.of("general", "boundary", "trap");
     private static final int PREVIEW_LENGTH = 120;
 
-    private final EvalRagService ragService;
+    private final RagAnswerService ragService;
     private final RelevancyEvaluator relevancyEvaluator;
     private final EvaluationSet evaluationSet;
 
@@ -64,7 +64,7 @@ public class EvaluationService {
      * Spring Boot 4는 Jackson 3의 JsonMapper(tools.jackson)를 Bean으로 등록한다.
      * (Jackson 2의 com.fasterxml...ObjectMapper Bean은 없다)
      */
-    public EvaluationService(EvalRagService ragService,
+    public EvaluationService(RagAnswerService ragService,
                              ChatClient.Builder builder,
                              JsonMapper jsonMapper,
                              @Value("classpath:eval/evaluation-set.json") Resource evalSetResource)
@@ -84,7 +84,7 @@ public class EvaluationService {
 
         for (EvaluationSet.EvalQuestion q : evaluationSet.questions()) {
             // 1) 실제 RAG로 답변 받기 (LLM 1회)
-            EvalRagService.RagResult r = ragService.ask(q.question());
+            RagAnswerService.RagAnswer r = ragService.ask(q.question());
             // 2) 채점 재료 두 가지
             //    saidNotFound : 모델이 "확인할 수 없습니다"라고 답했는가
             //    evidenceHit  : 검색된 근거에 정답 조항(예: "제12조")이 들어 있는가 → 검색 품질

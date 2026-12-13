@@ -169,7 +169,7 @@ public class TimingAdvisor implements BaseAdvisor {
 | 위치 | Advisor 대신 직접 처리한 이유 |
 |---|---|
 | chap04 `MiniRagDemo` | RAG 내부(검색 → 주입 → 생성)를 눈으로 보기 위해 단계별로 직접 구현 |
-| chap06 `EvalRagService` | 평가에는 "그때 사용한 근거 문서"가 필요하므로 직접 검색 |
+| chap06 `RagAnswerService` | 평가에는 "그때 사용한 근거 문서"가 필요하므로 직접 검색 |
 | chap07 `AiExpertService` | 근거 검증·HITL 라우팅을 위해 검색 결과를 코드에서 다뤄야 함 |
 | chap03 `PromptInjectionService` | 프롬프트 수준 방어를 먼저 학습 (Advisor 가드레일은 `SafeGuardAdvisor` 참고) |
 

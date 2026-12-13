@@ -1,6 +1,6 @@
 package dev.first.myspringai.chap06_rag_evaluation.controller;
 
-import dev.first.myspringai.chap06_rag_evaluation.eval.EvalRagService;
+import dev.first.myspringai.chap06_rag_evaluation.eval.RagAnswerService;
 import dev.first.myspringai.chap06_rag_evaluation.eval.EvaluationService;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,11 +23,11 @@ import java.util.Map;
 @RequestMapping("/api/eval")
 public class EvalController {
 
-    private final EvalRagService evalRagService;
+    private final RagAnswerService ragAnswerService;
     private final EvaluationService evaluationService;
 
-    public EvalController(EvalRagService evalRagService, EvaluationService evaluationService) {
-        this.evalRagService = evalRagService;
+    public EvalController(RagAnswerService ragAnswerService, EvaluationService evaluationService) {
+        this.ragAnswerService = ragAnswerService;
         this.evaluationService = evaluationService;
     }
 
@@ -37,7 +37,7 @@ public class EvalController {
      */
     @GetMapping("/ask")
     public Map<String, Object> ask(@RequestParam String q) {
-        EvalRagService.RagResult r = evalRagService.ask(q);
+        RagAnswerService.RagAnswer r = ragAnswerService.ask(q);
         return Map.of(
                 "question", r.question(),
                 "answer", r.answer(),
