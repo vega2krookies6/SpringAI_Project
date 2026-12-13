@@ -69,42 +69,49 @@ public class ImageGenService {
     public GeneratedImage generate(String prompt) {
         log.info("[Image] generate - model={}, quality={}, prompt='{}'", modelName, quality, prompt);
 
+        // ① 프롬프트 + 옵션을 ImagePrompt로 묶어 호출 — ChatModel.call(Prompt)과 같은 모양 (S4)
         ImageResponse res = imageModel.call(new ImagePrompt(prompt,
                 OpenAiImageOptions.builder()
-                        .model(modelName)
-                        .quality(quality)
-                        .size(IMAGE_SIZE)
+                        .model(modelName)      // 설정 파일의 모델 (직접 넣지 않으면 기본값이 덮어씀)
+                        .quality(quality)      // low | medium | high — 품질이 높을수록 비용 ↑
+                        .size(IMAGE_SIZE)      // 1024x1024
                         .build()));
 
+        // ② 응답이 비었으면 실패 — 모델 접근 권한이 없거나 요청 값이 잘못된 경우
         if (res == null || res.getResult() == null || res.getResult().getOutput() == null) {
             throw new IllegalStateException("이미지 생성 응답이 비어 있습니다. 이미지 모델 접근 권한과 요청 값을 확인하세요.");
         }
 
+        // ③ 결과 이미지 — 모델에 따라 URL 또는 base64 중 하나만 들어 있다
         Image output = res.getResult().getOutput();
-        String remoteUrl = output.getUrl();
-        String base64 = output.getB64Json();
+        String remoteUrl = output.getUrl();      // dall-e 계열: 임시 URL
+        String base64 = output.getB64Json();     // gpt-image 계열: base64 문자열
 
+        // ④-a URL 응답 → 그대로 반환 (만료되므로 savedLocally=false로 표시)
         if (remoteUrl != null && !remoteUrl.isBlank()) {
             log.info("[Image] 생성 완료 (원격 URL): {}", remoteUrl);
             return new GeneratedImage(remoteUrl, false);
         }
+        // ④-b 둘 다 없으면 실패
         if (base64 == null || base64.isBlank()) {
             throw new IllegalStateException("이미지 생성 응답에 URL 과 base64 데이터가 모두 없습니다.");
         }
+        // ④-c base64 응답 → 파일로 저장하고 로컬 URL 반환
         return new GeneratedImage(saveBase64(base64), true);
     }
 
     /** base64 이미지를 uploads/ 에 저장하고 브라우저에서 열 수 있는 URL 경로를 반환한다. */
     private String saveBase64(String base64) {
         try {
-            Path uploadDir = Paths.get(UPLOAD_DIR);
-            Files.createDirectories(uploadDir);
+            Path uploadDir = Paths.get(UPLOAD_DIR);   // 프로젝트 루트(실행 위치) 기준 uploads/
+            Files.createDirectories(uploadDir);       // 폴더가 없으면 생성 (있으면 그대로)
 
-            String fileName = UUID.randomUUID() + FILE_EXTENSION;
-            Path target = uploadDir.resolve(fileName);
-            Files.write(target, Base64.getDecoder().decode(base64));
+            String fileName = UUID.randomUUID() + FILE_EXTENSION;   // 겹치지 않는 파일명 (예: 5d3f...png)
+            Path target = uploadDir.resolve(fileName);              // uploads/5d3f...png
+            Files.write(target, Base64.getDecoder().decode(base64)); // base64 문자열 → 바이트 → 파일
 
             log.info("[Image] 생성 완료 (base64 → 파일 저장): {}", target.toAbsolutePath());
+            // 브라우저용 경로 반환 — UploadResourceConfig가 /images/** 를 uploads/ 로 연결해 준다
             return IMAGE_URL_PREFIX + fileName;
         } catch (IOException e) {
             throw new IllegalStateException("생성된 이미지를 파일로 저장하지 못했습니다.", e);

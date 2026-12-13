@@ -34,6 +34,7 @@ public class VisionService {
     private final ChatClient chatClient;
 
     public VisionService(ChatClient.Builder builder) {
+        // Vision 전용 모델이 따로 없다 — 채팅 모델(gpt-4o-mini)이 이미지도 이해한다
         this.chatClient = builder.clone().build();
     }
 
@@ -44,9 +45,11 @@ public class VisionService {
     public String describe(Resource image, MimeType mimeType) {
         log.info("[Vision] describe - {} ({})", image.getFilename(), mimeType);
         return chatClient.prompt()
+                // 텍스트 질문 + 이미지 첨부를 하나의 user 메시지로 — media(형식, 파일)
+                // 형식(mimeType)은 업로드 파일의 실제 Content-Type 을 그대로 넘긴다 (png를 jpeg로 속이면 오류)
                 .user(u -> u.text(DESCRIBE_PROMPT).media(mimeType, image))
                 .call()
-                .content();
+                .content();   // 자연어 설명
     }
 
     /**
@@ -56,17 +59,18 @@ public class VisionService {
     public Receipt extractReceipt(Resource image, MimeType mimeType) {
         log.info("[Vision] extractReceipt - {} ({})", image.getFilename(), mimeType);
         return chatClient.prompt()
-                .system(RECEIPT_SYSTEM_PROMPT)
-                .user(u -> u.text(RECEIPT_USER_PROMPT).media(mimeType, image))
+                .system(RECEIPT_SYSTEM_PROMPT)                                   // 추출 규칙 + "지어내지 마라"
+                .user(u -> u.text(RECEIPT_USER_PROMPT).media(mimeType, image))  // 질문 + 영수증 이미지
                 .call()
-                .entity(Receipt.class);   // ← 이미지 → 객체
+                // Receipt 필드에 맞는 JSON 형식 지시가 프롬프트에 자동 추가되고, 응답 JSON → Receipt로 변환
+                .entity(Receipt.class);   // ← 이미지 → 객체 (chap02 구조화 응답과 같은 기능)
     }
 
     /** 영수증 구조화 모델 (읽을 수 없는 항목은 null) */
     public record Receipt(
-            String storeName,
-            String date,
-            Integer totalAmount,
-            List<String> items
+            String storeName,     // 상호명 (예: 이마트)
+            String date,          // 결제일자 YYYY-MM-DD
+            Integer totalAmount,  // 총액 (숫자만) — Integer라서 못 읽으면 null 가능 (int면 0이 되어 오해 소지)
+            List<String> items    // 품목명 목록
     ) {}
 }

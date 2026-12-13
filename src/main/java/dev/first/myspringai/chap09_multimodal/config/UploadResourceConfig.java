@@ -19,11 +19,13 @@ import java.nio.file.Paths;
 @Configuration
 public class UploadResourceConfig implements WebMvcConfigurer {
 
+    /** 정적 리소스 매핑 등록 — 컨트롤러 없이 파일을 그대로 내려준다 */
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // uploads → C:/.../MySpringAIProject/uploads → "file:/C:/.../uploads/" 형태의 URI 문자열
         // 절대 경로 URI 로 변환 (끝의 '/' 가 있어야 폴더로 인식된다)
         String location = Paths.get(ImageGenService.UPLOAD_DIR).toAbsolutePath().toUri().toString();
-        registry.addResourceHandler(ImageGenService.IMAGE_URL_PREFIX + "**")
-                .addResourceLocations(location.endsWith("/") ? location : location + "/");
+        registry.addResourceHandler(ImageGenService.IMAGE_URL_PREFIX + "**")              // 이 URL 패턴 요청을 (/images/**)
+                .addResourceLocations(location.endsWith("/") ? location : location + "/"); // 이 폴더에서 찾는다 (uploads/)
     }
 }

@@ -111,6 +111,53 @@ MultimodalController — 먼저 입력 검증 (형식 · 크기 · 글자 수, �
 - 직접 찍은 영수증으로 실습한다면 카드번호 등 개인정보를 가리고 쓰세요.
 - STEP 4 → 5는 **TTS 결과를 STT로 되돌리는 실습**이라 별도 음성 파일이 필요 없습니다.
 
+### 4-1. TTS → STT 왕복 실습 (speech.mp3 를 samples/ 에 두고 실행)
+
+**왕복이란?** 텍스트를 음성으로 만들고(TTS), 그 음성을 다시 텍스트로 되돌리는(STT) 것입니다.
+
+```text
+"안녕하세요"  ──TTS(/api/tts)──▶  speech.mp3  ──STT(/api/stt)──▶  "안녕하세요"
+   (원문)                          (음성 파일)                      (되돌아온 텍스트)
+```
+
+- 테스트용 음성 파일을 따로 구할 필요가 없고, **처음 넣은 문장이 정답**이라 결과를 바로 비교할 수 있습니다.
+- 띄어쓰기 · 숫자 표기가 달라지면 그것이 STT 오인식 관찰 포인트입니다.
+
+**① speech.mp3 만들기**
+
+- 브라우저: `http://localhost:8080/api/tts?text=안녕하세요, 스프링 AI 수업입니다`
+  → **브라우저의 기본 다운로드 폴더**에 저장됩니다 (서버 · 프로젝트 폴더가 아님).
+  Windows `C:\Users\<사용자>\Downloads`, macOS `~/Downloads`. 같은 이름이 있으면 `speech (1).mp3`처럼 번호가 붙습니다.
+  → 다운로드한 파일을 프로젝트 루트의 **`samples/`** 폴더로 옮깁니다.
+- curl: `-o`로 저장 위치를 바로 지정할 수 있습니다 (프로젝트 루트에서 실행).
+
+  ```powershell
+  # Windows PowerShell
+  curl.exe -o samples/speech.mp3 "http://localhost:8080/api/tts?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"
+  ```
+
+  ```bash
+  # macOS / Linux
+  curl -o samples/speech.mp3 "http://localhost:8080/api/tts?text=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"
+  ```
+
+**② STT로 되돌리기 (프로젝트 루트에서 실행)**
+
+```powershell
+# Windows PowerShell
+curl.exe -F "file=@samples/speech.mp3" http://localhost:8080/api/stt
+```
+
+```bash
+# macOS / Linux
+curl -F "file=@samples/speech.mp3" http://localhost:8080/api/stt
+```
+
+**③ 확인**: 응답 JSON의 `text`가 ①에서 넣은 문장과 같은지 비교합니다.
+
+> - 파일은 **curl이 읽어서 업로드**하므로, `@` 뒤 경로는 서버가 아니라 **명령을 실행하는 위치** 기준입니다.
+> - 테스트 입력 파일은 `src/main/resources`가 아닌 **`samples/`** 에 둡니다. `resources` 아래 파일은 빌드 시 jar에 함께 포함되기 때문입니다. (영수증 이미지 `samples/emart.png`도 같은 폴더)
+
 **입력 검증 (모델 호출 없이 400)**
 
 | 경우 | 기준 |
