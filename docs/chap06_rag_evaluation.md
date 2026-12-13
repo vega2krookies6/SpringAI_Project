@@ -42,6 +42,37 @@
 
 ## 2. 클래스 구성
 
+### 전체 흐름
+
+```text
+[사전] POST /api/tuning/ingest-all
+   TuningController → TuningService : 인사규정(txt) + 계약서(PDF)를 청크 크기 200/500/1000으로 각각 적재
+                                      (metadata: chunkSize · source · category)
+
+[튜닝 — 눈으로 비교] GET /api/tuning/compare · /api/tuning/search
+   TuningController → TuningService
+      compare : 같은 질문을 청크 크기 200/500/1000별로 검색 → 크기별 근거 비교
+      search  : topK · threshold · category를 바꿔 가며 검색 → 근거 개수 · 점수 비교 (LLM 호출 없음)
+
+[평가 — 숫자로 측정] POST /api/eval/run  (evaluation-set.json 15문항)
+   EvalController → EvaluationService.run()  (채점관)
+      문항마다 반복:
+      ① 답변     : RagAnswerService.ask(질문)  (수험생)
+                   검색(topK · threshold · active-chunk-size, 인사규정만) → 근거 0건이면 LLM 호출 없이 "확인할 수 없습니다"
+                   → RagAnswer(답변 · 근거 · 근거 토큰)
+      ② 채점     : trap        → "확인할 수 없습니다"라고 하면 PASS
+                   답 못함     → FAIL (근거 적중 여부로 검색 실패 / 생성 실패 구분)
+                   뭔가 답함   → RelevancyEvaluator(LLM 심판) YES/NO
+   → Report(통과율 · 유형별 통과율 · 근거 적중률 · 평균 근거 토큰 · failedIds) 반환
+
+[단건 확인] GET /api/eval/ask?q=...  → RagAnswerService.ask() 결과만 반환 (채점 없음)
+```
+
+> 핵심: **튜닝(TuningService)은 검색 결과를 눈으로 비교**, **평가(EvaluationService)는 답변까지 만들어 숫자로 채점**한다.
+> 설정 하나 변경 → 재시작 → `/run` → Before/After 리포트 비교가 chap06의 실습 사이클이다.
+
+### 클래스 목록
+
 | 패키지 | 클래스 | 슬라이드 | 역할 |
 |---|---|---|---|
 | `controller` | `TuningController` | S6·S7 | `/api/tuning/*` — 청크 크기별 적재·비교, 검색 파라미터 실험 |
@@ -288,6 +319,51 @@ After의 `failedIds`에 Before에는 없던 ID가 있는지 반드시 확인하�
 | 함정 문항이 계속 FAIL | 근거가 없어도 그럴듯하게 답함 (환각) | `similarity-threshold`를 올려 무관한 근거 차단 |
 | 같은 설정인데 결과가 조금씩 다름 | LLM 답변·판정의 무작위성 | `temperature` 고정(0.3), 여러 번 실행해 경향으로 판단 |
 | `evidenceHit`가 false인데 답은 맞음 | 청크 경계에서 조항 번호가 잘림 | 청크 크기를 키우거나 `items`의 답변을 직접 확인 |
+
+### 8-1. DB에서 적재 데이터 직접 확인하기 (pgvector 컨테이너)
+
+collection은 별도 테이블이 아니라 `vector_store` 테이블의 **`metadata`(JSON) 컬럼 안의 값**입니다.
+그래서 컨테이너에 들어간 뒤 `psql`로 DB에 접속해 SQL로 확인합니다.
+
+#### ① 컨테이너에 들어가 DB 접속
+
+```bash
+docker exec -it rag-pgvector /bin/bash
+psql -U rag -d ragdb
+```
+
+한 번에 접속할 수도 있습니다.
+
+```bash
+docker exec -it rag-pgvector psql -U rag -d ragdb
+```
+
+#### ② 확인용 SQL (읽기 전용)
+
+```sql
+-- collection별 청크 개수
+SELECT metadata->>'collection' AS collection, COUNT(*)
+FROM vector_store
+GROUP BY 1;
+
+-- chap06: 청크 크기 · 출처별 개수
+SELECT metadata->>'chunkSize' AS size, metadata->>'source' AS source, COUNT(*)
+FROM vector_store
+WHERE metadata->>'collection' = 'tuning'
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- chap07: 청크 내용 미리보기
+SELECT LEFT(content, 60) AS preview
+FROM vector_store
+WHERE metadata->>'collection' = 'expert';
+```
+
+- `\d vector_store` — 테이블 구조 (id, content, metadata, embedding)
+- `\q` — psql 종료, `exit` — 컨테이너에서 나가기
+- 조회만 하세요. `DELETE` · `UPDATE`를 실행하면 적재된 데이터가 바뀝니다.
+
+> collection 값이 **비어 있는 행**이 보이면, collection 메타데이터를 붙이기 전에 적재한 옛 데이터입니다.
+> 모든 검색에 collection 필터가 있어 실습에는 영향이 없습니다.
 
 ## 9. 주의 사항
 

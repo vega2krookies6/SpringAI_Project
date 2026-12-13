@@ -48,6 +48,31 @@
 
 ## 2. 클래스 구성
 
+### 전체 흐름
+
+```text
+[Part 1 — @Tool] GET /api/tool/ask?q=...
+   ToolController (defaultTools(weatherTools, orderTools))
+      ① 질문 + 도구 목록(@Tool description)을 LLM에 전달
+      ② LLM이 "이 도구를 이 인자로 불러줘" 요청 (LLM 1회)
+      ③ Spring AI가 자바 메서드 실행
+           WeatherTools : 도시 날씨 조회 (가짜 데이터)
+           OrderTools   : 인증 주체(demo.current-user) 본인 주문만 조회
+      ④ 도구 결과를 LLM에 다시 전달 → 최종 답변 (LLM 2회째)
+
+[비교] GET /api/tool/ask-notool?q=...  → 같은 질문을 도구 없이 → 모른다고 하거나 지어냄
+
+[Part 2 — MCP] GET /api/mcp/ask?q=...  (MCP_ENABLED=true 일 때만)
+   application.properties (spring.ai.mcp) → npx로 filesystem MCP 서버 실행
+   → MCP 서버가 도구 목록 제공(ToolCallbackProvider)
+   → McpController가 @Tool과 같은 defaultTools(...)로 등록 → 이후 ①~④ 동일
+```
+
+> 핵심: **@Tool은 도구를 코드로 작성**, **MCP는 외부 서버의 도구를 설정으로 연결**한다.
+> 어느 쪽이든 도구를 실행하는 주체는 LLM이 아니라 **우리 애플리케이션**이다 → 권한 검증은 도구 안에서.
+
+### 클래스 목록
+
 | 패키지 | 클래스 | 슬라이드 | 역할 |
 |---|---|---|---|
 | `tools` | `WeatherTools` | S6 · S7 실습 1 | 날씨 조회 Tool (가짜 데이터: 서울·부산·제주) |

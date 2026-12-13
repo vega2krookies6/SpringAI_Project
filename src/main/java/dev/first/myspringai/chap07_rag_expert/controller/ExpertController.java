@@ -2,7 +2,7 @@ package dev.first.myspringai.chap07_rag_expert.controller;
 
 import dev.first.myspringai.chap07_rag_expert.dto.ExpertResponse;
 import dev.first.myspringai.chap07_rag_expert.dto.Requirement;
-import dev.first.myspringai.chap07_rag_expert.service.AiExpertService;
+import dev.first.myspringai.chap07_rag_expert.service.RecommendationService;
 import dev.first.myspringai.chap07_rag_expert.service.ExpertIngestionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -21,11 +21,11 @@ import java.util.Map;
 public class ExpertController {
 
     private final ExpertIngestionService expertIngestionService;
-    private final AiExpertService aiExpertService;
+    private final RecommendationService recommendationService;
 
-    public ExpertController(ExpertIngestionService expertIngestionService, AiExpertService aiExpertService) {
+    public ExpertController(ExpertIngestionService expertIngestionService, RecommendationService recommendationService) {
         this.expertIngestionService = expertIngestionService;
-        this.aiExpertService = aiExpertService;
+        this.recommendationService = recommendationService;
     }
 
     /**
@@ -48,7 +48,7 @@ public class ExpertController {
     @PostMapping("/recommend")
     public ExpertResponse recommend(@RequestBody Requirement requirement) {
         validate(requirement);
-        return aiExpertService.recommend(requirement);
+        return recommendationService.recommend(requirement);
     }
 
     /** 외부 입력 검증 — 잘못된 요청으로 LLM을 호출하지 않는다 */

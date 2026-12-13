@@ -39,11 +39,30 @@
 
 ## 2. 클래스 구성
 
+### 전체 흐름
+
+```text
+[사전] POST /api/expert/ingest
+   ExpertController → ExpertIngestionService : cloud-instances.txt 청킹 · 임베딩 · 적재
+
+[본처리] POST /api/expert/recommend  (Requirement: vCPU · 메모리 · 예산 · 용도)
+   ExpertController → RecommendationService.recommend()
+      ① 검색        : 요구사항 → 질의문 → topK=6 검색 (chap07 collection만)
+      ② 판정        : [요구사항]+[근거] → LLM → Recommendation(decision · score · reason · Evidence[])
+      ③ 검증        : EvidenceVerifier — 인용문이 원문에 실제로 있는가? (실패 시 score ≤ 49)
+      ④ HITL 라우팅 : score 80↑ AUTO_APPROVE / 50~79 REVIEW_REQUIRED / 50 미만 HOLD
+   → ExpertResponse(판정 + 검증 결과 + routing) 반환
+```
+
+> 핵심: chap06 Q&A와 달리 **답변이 아니라 판정(점수) + 검증 + 사람에게 넘길지 결정**까지 한다.
+
+### 클래스 목록
+
 | 패키지 | 클래스 | 슬라이드 | 역할 |
 |---|---|---|---|
 | `controller` | `ExpertController` | S10 | `/api/expert/*`, 입력 검증 |
 | `service` | `ExpertIngestionService` | S10 STEP 1 | 문서를 빈 줄 기준 블록으로 적재 (`collection = "expert"`) |
-| `service` | `AiExpertService` | S5·S8·S10 | 검색 → 구조화 판정 → 근거 검증 → HITL 라우팅 |
+| `service` | `RecommendationService` | S5·S8·S10 | 검색 → 구조화 판정 → 근거 검증 → HITL 라우팅 |
 | `service` | `EvidenceVerifier` | S10 STEP 3 | LLM이 낸 인용문·출처가 실제 검색 문서에 있는지 확인 |
 | `dto` | `Requirement` | S7 | 입력: vcpu · memGb · budget · workload |
 | `dto` | `Recommendation` · `Evidence` | S6 | LLM 판정 레코드 (`entity()` 매핑 대상) |
@@ -57,7 +76,7 @@
    - `evidences` → 감사·검증 (추적성 — 없으면 신뢰 불가)
 2. **`ExpertIngestionService.ingest()`** — 토큰 수가 아니라 **문서 구조(빈 줄)** 로 나눕니다.
    인스턴스 하나의 스펙·요금·용도가 한 청크에 온전히 담기고, "■ 범용 인스턴스" 같은 제목은 각 블록 앞에 붙습니다.
-3. **`AiExpertService.recommend()`** (S8)
+3. **`RecommendationService.recommend()`** (S8)
    - ① 요구사항을 검색 질의로 만들어 검색 (`collection = "expert"`만)
    - ② 근거를 `[출처: ...]`와 함께 프롬프트에 넣고 `.entity(Recommendation.class)`로 받음
    - ③ `EvidenceVerifier`로 근거 검증
@@ -68,6 +87,24 @@
    - 하나라도 틀리면 `evidenceVerified = false`가 되고, score를 보류 구간으로 낮춥니다.
 
 ## 4. HITL 라우팅 (S10)
+
+**HITL = Human-In-The-Loop** — 판단 과정에 **사람을 끼워 넣는다**는 뜻입니다.
+HITL 라우팅은 AI 판정 결과를 **신뢰도(score)에 따라 자동 처리할지, 사람에게 넘길지** 나누는 단계입니다.
+
+- 핵심: AI가 모든 결정을 내리지 않게 합니다. **확실한 것만 자동**, 애매한 것은 **사람에게**.
+- 구현: `RecommendationService.route()` — score 구간으로 3가지 값 중 하나를 반환합니다.
+- 안전장치: LLM이 인용한 근거가 원문에 없으면(근거 검증 실패) score가 높아도 **49 이하로 강제 하향** → `HOLD`.
+  지어낸 근거로는 자동 승인되지 않습니다.
+
+```text
+판정(score) ──▶ 근거 검증 ──실패──▶ score를 49 이하로 하향
+                    │
+                    ▼
+            route(score)
+              ├─ 80 이상  → AUTO_APPROVE     (자동 진행)
+              ├─ 50 ~ 79 → REVIEW_REQUIRED  (담당자 검토 큐)
+              └─ 50 미만  → HOLD             (판단 보류)
+```
 
 | score | routing | 의미 |
 |---|---|---|

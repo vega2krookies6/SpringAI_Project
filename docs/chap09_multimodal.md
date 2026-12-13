@@ -42,6 +42,32 @@
 
 ## 2. 클래스 구성
 
+### 전체 흐름
+
+```text
+MultimodalController — 먼저 입력 검증 (형식 · 크기 · 글자 수, 잘못되면 모델 호출 없이 400)
+
+[이미지 생성] GET  /api/image
+   → ImageGenService : ImageModel.call(ImagePrompt) → base64 → uploads/ 저장
+   → UploadResourceConfig : /images/** URL로 저장된 파일 제공
+
+[Vision]      POST /api/vision/describe  (이미지 업로드)
+   → VisionService : ChatClient + media(이미지) → 이미지 설명 (텍스트)
+              POST /api/vision/receipt
+   → VisionService : media(영수증) + entity(Receipt.class) → 이미지 → 객체
+
+[STT]         POST /api/stt  (음성 업로드)
+   → AudioService : AudioTranscriptionModel (whisper-1, language=ko) → 텍스트
+
+[TTS]         GET  /api/tts
+   → AudioService : SpeechModel (gpt-4o-mini-tts) → mp3
+```
+
+> 핵심: 모달마다 **모델 추상화(ImageModel · ChatClient+media · AudioTranscriptionModel · SpeechModel)만 다르고**
+> 호출 모양은 ChatModel과 같다. 음성·이미지가 **텍스트/객체가 되는 순간** 앞 장의 RAG · 구조화 판정을 그대로 쓸 수 있다.
+
+### 클래스 목록
+
 | 패키지 | 클래스 | 슬라이드 | 역할 |
 |---|---|---|---|
 | `controller` | `MultimodalController` | S4 | 4개 모달 API, 입력 검증 (잘못된 입력은 모델 호출 없이 400) |
