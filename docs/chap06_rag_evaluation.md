@@ -96,6 +96,60 @@
 **검색 단계**와 **생성 단계** 중 어디서 실패했는지 나누는 데 씁니다.
 청크가 조항 중간에서 잘려 조항 번호가 빠지면, 실제로는 맞는 근거여도 `false`가 될 수 있습니다.
 
+### 4-1. Spring AI가 제공하는 Evaluator 종류
+
+> 패키지: `org.springframework.ai.chat.evaluation` (Spring AI 2.0.3)
+> 공통 인터페이스: `org.springframework.ai.evaluation.Evaluator` — `evaluate(EvaluationRequest)` → `EvaluationResponse`(`isPass()`)
+
+두 Evaluator 모두 **LLM-as-a-Judge** 방식입니다. 다른 LLM 호출에게 RAG 답변을 보여 주고 YES/NO로 판정받습니다.
+차이는 **무엇을 기준으로 채점하느냐**입니다.
+
+| | `RelevancyEvaluator` (관련성) | `FactCheckingEvaluator` (사실 검증) |
+|---|---|---|
+| 묻는 것 | 답변이 **질문에 맞게**, 근거와 어긋나지 않게 답했는가? | 답변 내용이 **근거 문서로 뒷받침되는가?** |
+| 심판에게 주는 재료 | **질문 + 답변 + 근거** | **근거 + 답변** (질문 없음) |
+| 잡아내는 문제 | 동문서답, 질문과 무관한 답 | **환각**: 근거에 없는 내용을 지어낸 답 |
+| 공식 설명 | "query에 대한 response의 관련성을 context 기반으로 평가" | "claim이 document에 의해 논리적으로 뒷받침되는지 검증" (근거 기반 환각 탐지) |
+| 생성 | `new RelevancyEvaluator(builder)` 또는 `RelevancyEvaluator.builder()` | `FactCheckingEvaluator.builder(builder).build()` |
+| 프롬프트 교체 | `builder().promptTemplate(...)` | `builder(...).evaluationPrompt(...)` |
+| chap06 사용 여부 | ✅ `EvaluationService`에서 사용 | ❌ 미사용 |
+
+**기본 판정 프롬프트** (라이브러리 내장)
+
+```text
+[RelevancyEvaluator]
+Your task is to evaluate if the response for the query
+is in line with the context information provided.
+You have two options to answer. Either YES or NO.
+Answer YES, if the response for the query
+is in line with context information otherwise NO.
+Query: {query}
+Response: {response}
+Context: {context}
+```
+
+```text
+[FactCheckingEvaluator]
+Evaluate whether or not the following claim is supported by the provided document.
+Respond with "yes" if the claim is supported, or "no" if it is not.
+Document: {document}
+Claim: {claim}
+```
+
+**차이가 드러나는 예** (질문 "연차는 며칠?", 근거 = 제12조 15일)
+
+| 답변 | Relevancy | FactChecking | 이유 |
+|---|---|---|---|
+| "연차는 15일입니다." | PASS | PASS | 질문에 맞고 근거에도 있음 |
+| "연차는 15일이고, **회사 헬스장도 무료입니다.**" | PASS 가능 | **FAIL** | 질문에는 답했지만, 헬스장 내용은 근거에 없음 (환각) |
+| "병가는 60일입니다." (근거에 병가 조항도 있다면) | **FAIL** | PASS 가능 | 사실이긴 하지만 질문과 무관함 (동문서답) |
+
+**chap06에 적용할 때**
+- 현재 `EvaluationService`는 `RelevancyEvaluator`만 씁니다. 환각은 **trap 문항**("확인할 수 없습니다"라고 답했는가)으로만 점검합니다.
+- `FactCheckingEvaluator`를 함께 쓰면 **답할 수 있는 문항에서 근거에 없는 말을 덧붙이는 환각**까지 잡을 수 있습니다. 대신 문항당 LLM 호출이 1회 늘어납니다.
+- 공식 문서는 사실 검증에 **작고 효율적인 전용 모델**을 권장합니다. 예: Ollama의 Bespoke-Minicheck → `FactCheckingEvaluator.forBespokeMinicheck(builder)`
+- `FactCheckingEvaluator`는 근거가 주어진 상황용입니다. 근거 없이 모델의 상식을 묻는 퀴즈(closed-book) 평가에는 맞지 않습니다.
+
 ## 5. 실습 순서 (S14 Before/After 리포트)
 
 | STEP | 할 일 | URL / 위치 |

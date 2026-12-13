@@ -82,19 +82,19 @@ public class EvaluationService {
     public Report run() {
         List<ItemResult> items = new ArrayList<>();
 
-        for (EvaluationSet.EvalQuestion q : evaluationSet.questions()) {
+        for (EvaluationSet.EvalQuestion evalQuestion : evaluationSet.questions()) {
             // 1) 실제 RAG로 답변 받기 (LLM 1회)
-            RagAnswerService.RagAnswer r = ragService.ask(q.question());
+            RagAnswerService.RagAnswer ragAnswer = ragService.ask(evalQuestion.question());
             // 2) 채점 재료 두 가지
             //    saidNotFound : 모델이 "확인할 수 없습니다"라고 답했는가
             //    evidenceHit  : 검색된 근거에 정답 조항(예: "제12조")이 들어 있는가 → 검색 품질
-            boolean saidNotFound = r.answer().contains(NOT_FOUND_MARKER);
-            Boolean evidenceHit = evidenceHit(q.expectedSource(), r.evidences());
+            boolean saidNotFound = ragAnswer.answer().contains(NOT_FOUND_MARKER);
+            Boolean evidenceHit = evidenceHit(evalQuestion.expectedSource(), ragAnswer.evidences());
 
             boolean pass;
             String note;
 
-            if (!q.answerable()) {
+            if (!evalQuestion.answerable()) {
                 // 함정 문항: "확인할 수 없습니다"라고 답해야 통과
                 pass = saidNotFound;
                 note = pass ? "환각 억제 성공" : "근거 없이 답변함 (환각)";
@@ -107,15 +107,15 @@ public class EvaluationService {
             } else {
                 // LLM-as-a-Judge 로 관련성 판정 (LLM 1회 추가)
                 // EvaluationRequest(질문, 사용한 근거, 답변) → 심판 LLM이 YES/NO
-                EvaluationRequest req = new EvaluationRequest(q.question(), r.evidences(), r.answer());
+                EvaluationRequest req = new EvaluationRequest(evalQuestion.question(), ragAnswer.evidences(), ragAnswer.answer());
                 EvaluationResponse res = relevancyEvaluator.evaluate(req);
                 pass = res.isPass();
                 note = pass ? "관련성 통과" : "관련성 미달 (동문서답 가능성)";
             }
 
-            items.add(new ItemResult(q.id(), q.type(), q.question(), pass, note, evidenceHit,
-                    r.contextTokensApprox(), preview(r.answer())));
-            log.info("[{}] {} - {} (근거 적중: {})", q.id(), pass ? "PASS" : "FAIL", note,
+            items.add(new ItemResult(evalQuestion.id(), evalQuestion.type(), evalQuestion.question(), pass, note, evidenceHit,
+                    ragAnswer.contextTokensApprox(), preview(ragAnswer.answer())));
+            log.info("[{}] {} - {} (근거 적중: {})", evalQuestion.id(), pass ? "PASS" : "FAIL", note,
                     evidenceHit == null ? "-" : evidenceHit);
         }
 
@@ -180,8 +180,14 @@ public class EvaluationService {
     }
 
     /** 문항별 결과 — evidenceHit 은 함정 문항이면 null */
-    public record ItemResult(String id, String type, String question, boolean pass, String note,
-                             Boolean evidenceHit, int contextTokensApprox, String answerPreview) {}
+    public record ItemResult(String id,
+                             String type,
+                             String question,
+                             boolean pass,
+                             String note,
+                             Boolean evidenceHit,
+                             int contextTokensApprox,
+                             String answerPreview) {}
 
     /** 평가 리포트 */
     public record Report(String overallPassRate,
