@@ -77,6 +77,7 @@ curl -N -G "http://localhost:8080/api/stream" --data-urlencode "question=Spring 
 - `call()`은 답이 다 만들어진 뒤 한 번에 오고, `stream()`은 첫 토큰부터 바로 옵니다.
 - `/api/stream`은 `.system("한국어로 답변하세요")`로 응답 언어를 고정합니다. 이 한 줄을 지우고 영어로 질문하면 차이를 볼 수 있습니다.
 - 옵션(model · temperature · max-tokens)은 `application.properties`에 있습니다 (S21·S22).
+- (선택) 설정 3줄만 바꾸면 채팅 모델을 **Upstage Solar Pro 4**로 교체할 수 있습니다. 코드는 그대로입니다. → [upstage_guide.md](upstage_guide.md)
 
 ## 5. 주의 사항
 
